@@ -128,6 +128,43 @@ test('activityBuckets: yesterday lands in slot 12', () => {
   assert.equal(counts[12], 1);
 });
 
+function withTZ(tz, fn) {
+  const prev = process.env.TZ;
+  process.env.TZ = tz;
+  try { fn(); } finally {
+    if (prev === undefined) delete process.env.TZ; else process.env.TZ = prev;
+  }
+}
+
+test('activityBuckets: calendar days across the autumn DST change (25h day)', () => {
+  withTZ('America/Chicago', () => {
+    const now = new Date(2026, 10, 5, 10, 0).getTime(); // Thu Nov 5 2026, CST
+    const prompt = new Date(2026, 9, 30, 0, 30).getTime(); // Fri Oct 30 2026, CDT, 6 days ago
+    const counts = activityBuckets([prompt], 14, now);
+    assert.equal(counts[7], 1);
+  });
+});
+
+test('activityBuckets: calendar days across the spring DST change (23h day)', () => {
+  withTZ('America/Chicago', () => {
+    const now = new Date(2026, 2, 12, 10, 0).getTime(); // Thu Mar 12 2026, CDT
+    const prompt = new Date(2026, 2, 6, 23, 30).getTime(); // Fri Mar 6 2026, CST, 6 days ago
+    const counts = activityBuckets([prompt], 14, now);
+    assert.equal(counts[7], 1);
+  });
+});
+
+test('activityBuckets: oldest slot starts at local midnight 13 days ago', () => {
+  withTZ('America/Chicago', () => {
+    const now = new Date(2026, 10, 5, 10, 0).getTime();
+    const inside = new Date(2026, 9, 23, 0, 0).getTime();
+    const outside = new Date(2026, 9, 22, 23, 59).getTime();
+    const counts = activityBuckets([inside, outside], 14, now);
+    assert.equal(counts[0], 1);
+    assert.equal(counts.reduce((a, b) => a + b, 0), 1);
+  });
+});
+
 const { newlyWaiting } = require('../lib/notify');
 
 test('newlyWaiting: never fires on first poll (prev null)', () => {
