@@ -1185,7 +1185,8 @@ function sparkSVG(counts) {
     const v = counts[i];
     const bh = v ? Math.max(3, Math.round((v / max) * (h - 4))) : 2;
     const x = Math.round(i * (bw + gap));
-    const day = new Date(Date.now() - (n - 1 - i) * 86400000);
+    const day = new Date();
+    day.setDate(day.getDate() - (n - 1 - i));
     const label = `${day.getMonth() + 1}/${day.getDate()}: ${v} prompt${v === 1 ? '' : 's'}`;
     bars += `<rect x="${x}" y="${h - bh}" width="${bw}" height="${bh}" rx="1.5"
       fill="${v ? 'var(--accent)' : 'var(--line)'}"><title>${esc(label)}</title></rect>`;
