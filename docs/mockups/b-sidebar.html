@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B: Sidebar</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbfbfc; --side: #f3f3f6; --fg: #17171c; --muted: #6b6b78; --faint: #a0a0ad; --line: #e6e6ec;
+  --card: #ffffff; --accent: #5b5bd6; --accent-bg: #eeeefc; --need: #e5484d; --need-bg: #feeced; --ok: #30a46c;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111114; --side: #0c0c0f; --fg: #ededf0; --muted: #9b9ba8; --faint: #62626e; --line: #23232a;
+  --card: #18181c; --accent: #9b9bff; --accent-bg: #1f1f3a; --need: #ff6369; --need-bg: #3a1618; --ok: #4cc38a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111114; --side: #0c0c0f; --fg: #ededf0; --muted: #9b9ba8; --faint: #62626e; --line: #23232a;
+    --card: #18181c; --accent: #9b9bff; --accent-bg: #1f1f3a; --need: #ff6369; --need-bg: #3a1618; --ok: #4cc38a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+
+.app { display: grid; min-height: 100vh; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .app { grid-template-columns: 15rem minmax(0, 1fr); } }
+
+nav { background: var(--side); border-right: 1px solid var(--line); padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.ws { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; padding: 0 0.4rem; }
+.ws i { width: 1.6rem; height: 1.6rem; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #c084fc); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 0.8rem; }
+.nav-search { padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--faint); display: flex; justify-content: space-between; }
+.kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; font-size: 0.72rem; }
+.group h3 { margin: 0 0 0.3rem; padding: 0 0.5rem; font-size: 0.7rem; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.item { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.35rem 0.5rem; border: 0; border-radius: 7px; background: none; cursor: pointer; text-align: left; color: var(--muted); }
+.item:hover { background: var(--card); color: var(--fg); }
+.item[aria-current="page"] { background: var(--card); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.item .count { margin-left: auto; font-size: 0.72rem; color: var(--faint); }
+.item .count.hot { background: var(--need); color: #fff; padding: 0 0.4rem; border-radius: 999px; }
+.pdot { width: 0.5rem; height: 0.5rem; border-radius: 2px; flex-shrink: 0; }
+@media (max-width: 899px) { nav .group:not(:first-of-type) { display: none; } }
+
+main { padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 3rem; min-width: 0; }
+.top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.top h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.01em; }
+.top .sub { color: var(--muted); }
+.top .spacer { flex: 1; }
+.theme-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.theme-switch button { border: 0; background: var(--card); padding: 0.2rem 0.55rem; cursor: pointer; font-size: 0.75rem; color: var(--muted); }
+.theme-switch button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); }
+
+.kpis { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin-bottom: 1.75rem; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.9rem; }
+.kpi svg { flex-shrink: 0; }
+.kpi .label { color: var(--muted); font-size: 0.78rem; }
+.kpi .value { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+.kpi .note { font-size: 0.75rem; color: var(--faint); }
+.kpi .note.bad { color: var(--need); }
+
+h2 { font-size: 0.85rem; margin: 0 0 0.6rem; display: flex; align-items: center; gap: 0.5rem; }
+h2 .n { color: var(--faint); font-weight: 500; }
+.list { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 1.75rem; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.8rem 1rem; }
+.row + .row { border-top: 1px solid var(--line); }
+.row:hover { background: var(--bg); }
+.status { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.status.need { background: var(--need); box-shadow: 0 0 0 4px var(--need-bg); }
+.status.busy { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-bg); }
+.status.idle { background: var(--faint); }
+.r-title { font-weight: 600; }
+.r-title .p { color: var(--muted); font-weight: 400; }
+.r-sub { color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-sub.need { color: var(--need); }
+.r-meta { display: flex; align-items: center; gap: 0.9rem; color: var(--muted); font-size: 0.78rem; }
+.tag { padding: 0.05rem 0.45rem; border-radius: 5px; background: var(--side); font-size: 0.72rem; }
+.tag.need { background: var(--need-bg); color: var(--need); font-weight: 600; }
+.tag.busy { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.ctx { width: 4rem; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.ctx i { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 700px) { .r-meta .hide-s { display: none; } .row { grid-template-columns: auto minmax(0, 1fr); } .r-meta { grid-column: 2; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th { text-align: left; font-weight: 500; color: var(--faint); font-size: 0.75rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); }
+td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.spark { vertical-align: middle; }
+@media (max-width: 700px) { .hide-s { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Dashboard">
+    <div class="ws"><i>❯</i> Mission Control</div>
+    <div class="nav-search">Search <span class="kbd mono">⌘K</span></div>
+    <div class="group">
+      <h3>Views</h3>
+      <button class="item" type="button" aria-current="page">Home <span class="count hot">2</span></button>
+      <button class="item" type="button">Live sessions <span class="count">3</span></button>
+      <button class="item" type="button">Recent</button>
+      <button class="item" type="button">Usage and cost</button>
+      <button class="item" type="button">Catch up <span class="count">4</span></button>
+    </div>
+    <div class="group">
+      <h3>Projects</h3>
+      <button class="item" type="button"><i class="pdot" style="background:#e5484d"></i>Acme Storefront <span class="count">5</span></button>
+      <button class="item" type="button"><i class="pdot" style="background:#5b5bd6"></i>Blog Engine <span class="count">4</span></button>
+      <button class="item" type="button"><i class="pdot" style="background:#30a46c"></i>Claude Dashboard <span class="count">3</span></button>
+      <button class="item" type="button"><i class="pdot" style="background:#f76b15"></i>Data Pipeline <span class="count">3</span></button>
+      <button class="item" type="button"><i class="pdot" style="background:#8e4ec6"></i>Design System <span class="count">2</span></button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="top">
+      <h1>Good morning</h1><span class="sub">2 sessions are waiting on you</span>
+      <span class="spacer"></span>
+      <span class="theme-switch" role="group" aria-label="Mockup theme"><button type="button" data-set="auto">Auto</button><button type="button" data-set="light">Light</button><button type="button" data-set="dark">Dark</button></span>
+    </div>
+
+    <section class="kpis" aria-label="Usage">
+      <div class="kpi">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--need)" stroke-width="5" stroke-linecap="round" stroke-dasharray="72.4 113.1" transform="rotate(-90 22 22)"/></svg>
+        <div><div class="label">Session limit</div><div class="value">64%</div><div class="note bad">hits 100% at 7:57 AM</div></div>
+      </div>
+      <div class="kpi">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="58.8 113.1" transform="rotate(-90 22 22)"/></svg>
+        <div><div class="label">Weekly limit</div><div class="value">52%</div><div class="note">resets in 3 days</div></div>
+      </div>
+      <div class="kpi">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-dasharray="81.4 113.1" transform="rotate(-90 22 22)"/></svg>
+        <div><div class="label">Weekly budget</div><div class="value">$143</div><div class="note">of $200</div></div>
+      </div>
+      <div class="kpi">
+        <svg class="spark" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,26 10,22 20,24 30,14 40,18 50,8 64,10"/></svg>
+        <div><div class="label">Spend, 7 days</div><div class="value">≈$233</div><div class="note">$33 a day</div></div>
+      </div>
+    </section>
+
+    <h2>Live <span class="n">3</span></h2>
+    <section class="list" aria-label="Live sessions">
+      <div class="row">
+        <i class="status need"></i>
+        <div><div class="r-title">Wire Stripe checkout into the cart <span class="p">· Acme Storefront</span></div><div class="r-sub need">Asks: Which payment provider should checkout use for the wallet flow?</div></div>
+        <div class="r-meta"><span class="tag need">Needs you · 1h 14m</span><span class="hide-s mono">≈$24.60</span><span class="ctx hide-s" title="context 41%"><i style="width:41%"></i></span></div>
+      </div>
+      <div class="row">
+        <i class="status need"></i>
+        <div><div class="r-title">Backfill the analytics warehouse <span class="p">· Data Pipeline</span></div><div class="r-sub need">Approve: Bash node scripts/backfill.mjs --apply --from 2026-01-01</div></div>
+        <div class="r-meta"><span class="tag need">Needs you · 12m</span><span class="hide-s mono">≈$3.40</span><span class="ctx hide-s" title="context 19%"><i style="width:19%"></i></span></div>
+      </div>
+      <div class="row">
+        <i class="status busy"></i>
+        <div><div class="r-title">Migrate posts to the new block format <span class="p">· Blog Engine</span></div><div class="r-sub">Converting legacy shortcodes, 7 of 11 tasks · 3 subagents</div></div>
+        <div class="r-meta"><span class="tag busy">Working · 3h 12m</span><span class="hide-s mono">≈$61.20</span><span class="ctx hide-s" title="context 73%"><i style="width:73%"></i></span></div>
+      </div>
+    </section>
+
+    <h2>Projects <span class="n">this week</span></h2>
+    <section class="list" aria-label="Projects">
+      <table>
+        <thead><tr><th>Project</th><th class="hide-s">Last session</th><th class="hide-s">Git</th><th>Activity</th><th style="text-align:right">Cost</th></tr></thead>
+        <tbody>
+          <tr><td><b>Acme Storefront</b></td><td class="hide-s">2m ago</td><td class="hide-s"><span class="tag">5 changed · 2 ahead</span></td><td><svg class="spark" width="70" height="18" viewBox="0 0 70 18" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="0,14 10,12 20,15 30,6 40,9 50,4 60,7 70,2"/></svg></td><td class="num mono">$89.40</td></tr>
+          <tr><td><b>Claude Dashboard</b></td><td class="hide-s">38m ago</td><td class="hide-s"><span class="tag">1 changed · 3 ahead</span></td><td><svg class="spark" width="70" height="18" viewBox="0 0 70 18" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="0,10 10,14 20,8 30,12 40,6 50,10 60,8 70,5"/></svg></td><td class="num mono">$42.60</td></tr>
+          <tr><td><b>Blog Engine</b></td><td class="hide-s">1m ago</td><td class="hide-s"><span class="tag">clean</span></td><td><svg class="spark" width="70" height="18" viewBox="0 0 70 18" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="0,16 10,15 20,12 30,14 40,8 50,6 60,4 70,3"/></svg></td><td class="num mono">$31.70</td></tr>
+          <tr><td><b>Data Pipeline</b></td><td class="hide-s">2m ago</td><td class="hide-s"><span class="tag">2 changed · 1 ahead</span></td><td><svg class="spark" width="70" height="18" viewBox="0 0 70 18" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="0,15 10,16 20,14 30,15 40,12 50,13 60,9 70,7"/></svg></td><td class="num mono">$18.25</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-set]');
+  function set(mode) {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === mode)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set); }); });
+  set(new URLSearchParams(location.search).get('theme') || 'auto');
+})();
+</script>
+</body>
+</html>

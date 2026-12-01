@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup C: Bento</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef0f5; --fg: #0f1222; --muted: #5f6480; --faint: #9aa0b8; --line: #dfe2ec; --tile: #ffffff;
+  --a1: #7c3aed; --a2: #ec4899; --a3: #c2410c; --a4: #10b981; --a5: #3b82f6;
+  --glow: rgba(124, 58, 237, 0.12);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07080d; --fg: #f1f2f8; --muted: #a1a6c2; --faint: #5d6280; --line: #1c1f2e; --tile: #10121b;
+  --a1: #a78bfa; --a2: #f472b6; --a3: #fbbf24; --a4: #34d399; --a5: #60a5fa;
+  --glow: rgba(167, 139, 250, 0.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #07080d; --fg: #f1f2f8; --muted: #a1a6c2; --faint: #5d6280; --line: #1c1f2e; --tile: #10121b;
+    --a1: #a78bfa; --a2: #f472b6; --a3: #fbbf24; --a4: #34d399; --a5: #60a5fa;
+    --glow: rgba(167, 139, 250, 0.18);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+header { display: flex; align-items: center; gap: 1rem; max-width: 84rem; margin: 0 auto; padding: 1.25rem 1.25rem 0.75rem; flex-wrap: wrap; }
+.logo { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; background: linear-gradient(90deg, var(--a1), var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.date { color: var(--muted); }
+.spacer { flex: 1; }
+.theme-switch { display: inline-flex; gap: 2px; padding: 3px; background: var(--tile); border: 1px solid var(--line); border-radius: 999px; }
+.theme-switch button { border: 0; background: none; padding: 0.15rem 0.6rem; border-radius: 999px; cursor: pointer; font-size: 0.75rem; color: var(--muted); }
+.theme-switch button[aria-pressed="true"] { background: linear-gradient(90deg, var(--a1), var(--a2)); color: #fff; }
+
+.grid { max-width: 84rem; margin: 0 auto; padding: 0.5rem 1.25rem 2.5rem; display: grid; gap: 0.9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(9.5rem, auto); } }
+.tile { background: var(--tile); border: 1px solid var(--line); border-radius: 20px; padding: 1.1rem 1.2rem; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 0.5rem; }
+.tile h2 { margin: 0; font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.big { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.small { color: var(--muted); font-size: 0.82rem; }
+.span2 { grid-column: span 2; }
+@media (min-width: 1000px) { .row2 { grid-row: span 2; } }
+
+.hero { background: radial-gradient(120% 140% at 0% 0%, var(--glow), transparent 60%), var(--tile); }
+.live { display: grid; gap: 0.6rem; margin-top: 0.25rem; }
+.sess { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.75rem 0.85rem; border-radius: 14px; background: var(--bg); }
+.orb { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.85rem; }
+.orb.need { background: linear-gradient(135deg, var(--a3), var(--a2)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a3) 25%, transparent); }
+.orb.busy { background: linear-gradient(135deg, var(--a5), var(--a1)); }
+.s-title { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-sub { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-sub.need { color: var(--a3); }
+.badge { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.badge.need { background: color-mix(in srgb, var(--a3) 18%, transparent); color: var(--a3); }
+.badge.busy { background: color-mix(in srgb, var(--a5) 18%, transparent); color: var(--a5); }
+
+.ring { display: flex; align-items: center; gap: 1rem; }
+.ring .big { font-size: 1.9rem; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 4.5rem; margin-top: auto; }
+.bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--a1), var(--a2)); opacity: 0.85; }
+.bars i.today { opacity: 1; box-shadow: 0 0 12px var(--glow); }
+.days { display: flex; gap: 6px; font-size: 0.68rem; color: var(--faint); }
+.days span { flex: 1; text-align: center; }
+
+.repo { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px dashed var(--line); font-size: 0.85rem; }
+.repo:last-child { border-bottom: 0; }
+.repo b { color: var(--a3); font-weight: 700; }
+.feed { display: grid; gap: 0.55rem; font-size: 0.84rem; }
+.feed div { display: grid; grid-template-columns: 3.2rem 1fr; gap: 0.5rem; }
+.feed time { color: var(--faint); font-size: 0.75rem; }
+.feed .k { font-weight: 700; }
+.models { display: flex; height: 0.7rem; border-radius: 999px; overflow: hidden; margin-top: 0.25rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.76rem; color: var(--muted); }
+.legend i { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.3rem; }
+.top3 { display: grid; gap: 0.4rem; font-size: 0.85rem; }
+.top3 div { display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">mission control</span><span class="date">Tuesday, 3 live sessions</span>
+  <span class="spacer"></span>
+  <span class="theme-switch" role="group" aria-label="Mockup theme"><button type="button" data-set="auto">Auto</button><button type="button" data-set="light">Light</button><button type="button" data-set="dark">Dark</button></span>
+</header>
+
+<main class="grid">
+  <section class="tile hero span2 row2" aria-label="Live sessions">
+    <h2>Live now</h2>
+    <div class="live">
+      <div class="sess"><span class="orb need">AS</span><div><div class="s-title">Wire Stripe checkout into the cart</div><div class="s-sub need">Which payment provider should checkout use for the wallet flow?</div></div><span class="badge need">needs you 1h 14m</span></div>
+      <div class="sess"><span class="orb need">DP</span><div><div class="s-title">Backfill the analytics warehouse</div><div class="s-sub need mono">Allow Bash node scripts/backfill.mjs --apply</div></div><span class="badge need">needs you 12m</span></div>
+      <div class="sess"><span class="orb busy">BE</span><div><div class="s-title">Migrate posts to the new block format</div><div class="s-sub">7 of 11 tasks · 3 subagents · ≈$61.20</div></div><span class="badge busy">working 3h 12m</span></div>
+    </div>
+  </section>
+
+  <section class="tile" aria-label="Session limit">
+    <h2>Session limit</h2>
+    <div class="ring">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="var(--a3)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="url(#g1)" stroke-width="8" stroke-linecap="round" stroke-dasharray="104.5 163.4" transform="rotate(-90 32 32)"/></svg>
+      <div><div class="big">64%</div><div class="small">full at 7:57 AM</div></div>
+    </div>
+  </section>
+
+  <section class="tile" aria-label="Weekly limit">
+    <h2>Week</h2>
+    <div class="ring">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="var(--a5)"/><stop offset="1" stop-color="var(--a1)"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="url(#g2)" stroke-width="8" stroke-linecap="round" stroke-dasharray="85 163.4" transform="rotate(-90 32 32)"/></svg>
+      <div><div class="big">52%</div><div class="small">projected 81%</div></div>
+    </div>
+  </section>
+
+  <section class="tile span2" aria-label="Spend">
+    <h2>Spend this week</h2>
+    <div style="display:flex;align-items:baseline;gap:0.6rem"><span class="big">≈$233</span><span class="small">$143 of your $200 budget so far</span></div>
+    <div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:55%"></i><i style="height:30%"></i><i style="height:72%"></i><i style="height:48%"></i><i style="height:64%"></i><i class="today" style="height:90%"></i></div>
+    <div class="days"><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><span>M</span><span>T</span></div>
+  </section>
+
+  <section class="tile" aria-label="Unpushed work">
+    <h2>Unpushed</h2>
+    <div class="repo"><span>Acme Storefront</span><b>5</b></div>
+    <div class="repo"><span>Design System</span><b>3</b></div>
+    <div class="repo"><span>Data Pipeline</span><b>2</b></div>
+    <div class="repo"><span>Claude Dashboard</span><b>1</b></div>
+  </section>
+
+  <section class="tile" aria-label="Models">
+    <h2>Models</h2>
+    <div class="models" aria-hidden="true"><i style="width:52%;background:var(--a1)"></i><i style="width:28%;background:var(--a5)"></i><i style="width:13%;background:var(--a4)"></i><i style="width:7%;background:var(--a3)"></i></div>
+    <div class="legend"><span><i style="background:var(--a1)"></i>Opus 52%</span><span><i style="background:var(--a5)"></i>Fable 28%</span><span><i style="background:var(--a4)"></i>Sonnet 13%</span><span><i style="background:var(--a3)"></i>Haiku 7%</span></div>
+  </section>
+
+  <section class="tile span2" aria-label="While you were away">
+    <h2>While you were away</h2>
+    <div class="feed">
+      <div><time>4m</time><span><span class="k" style="color:var(--a3)">Needs you</span> · Acme Storefront asked which payment provider to use</span></div>
+      <div><time>38m</time><span><span class="k" style="color:var(--a2)">Stuck</span> · Data Pipeline busy with no output for 20 minutes</span></div>
+      <div><time>2h</time><span><span class="k" style="color:var(--a1)">Budget</span> · 75% of your $200 weekly budget</span></div>
+    </div>
+  </section>
+
+  <section class="tile span2" aria-label="Top projects">
+    <h2>Top projects this week</h2>
+    <div class="top3">
+      <div><span>Acme Storefront</span><span class="mono">$89.40</span></div>
+      <div><span>Claude Dashboard</span><span class="mono">$42.60</span></div>
+      <div><span>Blog Engine</span><span class="mono">$31.70</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-set]');
+  function set(mode) {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === mode)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set); }); });
+  set(new URLSearchParams(location.search).get('theme') || 'auto');
+})();
+</script>
+</body>
+</html>

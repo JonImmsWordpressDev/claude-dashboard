@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup D: Timeline</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f7f7; --fg: #102020; --muted: #5a6b6b; --faint: #98a8a8; --line: #dde5e5; --panel: #ffffff; --track: #edf2f2;
+  --accent: #0d9488; --accent-soft: #d5f1ee; --need: #dc2626; --need-soft: #fde4e4; --done: #94a3a3;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1111; --fg: #e3eeee; --muted: #8fa3a3; --faint: #4f6262; --line: #1b2828; --panel: #0f1919; --track: #132020;
+  --accent: #2dd4bf; --accent-soft: #0f3330; --need: #f87171; --need-soft: #3a1616; --done: #3e5252;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0a1111; --fg: #e3eeee; --muted: #8fa3a3; --faint: #4f6262; --line: #1b2828; --panel: #0f1919; --track: #132020;
+    --accent: #2dd4bf; --accent-soft: #0f3330; --need: #f87171; --need-soft: #3a1616; --done: #3e5252;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+header { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.brand { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.brand i { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.range { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.range button { border: 0; background: none; padding: 0.25rem 0.7rem; cursor: pointer; color: var(--muted); font-size: 0.82rem; }
+.range button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.spacer { flex: 1; }
+.q { font-size: 0.8rem; color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; }
+.q b { color: var(--fg); }
+.q .hot { color: var(--need); }
+.theme-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.theme-switch button { border: 0; background: none; padding: 0.2rem 0.55rem; cursor: pointer; font-size: 0.75rem; color: var(--muted); }
+.theme-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+.layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem 1.5rem 2.5rem; }
+@media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) 22rem; } }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.panel-head { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; font-size: 0.95rem; }
+.panel-head span { color: var(--muted); font-size: 0.8rem; }
+
+.tl { padding: 0.5rem 1.1rem 1.1rem; overflow-x: auto; }
+.tl-inner { min-width: 44rem; position: relative; }
+.axis { display: grid; grid-template-columns: 10rem repeat(12, 1fr); font-size: 0.72rem; color: var(--faint); padding: 0.4rem 0; }
+.axis span:first-child { visibility: hidden; }
+.lane { display: grid; grid-template-columns: 10rem 1fr; align-items: center; min-height: 3.1rem; border-top: 1px solid var(--line); }
+.lane-name { font-weight: 600; font-size: 0.85rem; padding-right: 0.75rem; }
+.lane-name small { display: block; color: var(--faint); font-weight: 400; font-size: 0.72rem; }
+.track { position: relative; height: 2.1rem; background: repeating-linear-gradient(90deg, var(--track) 0 1px, transparent 1px calc(100% / 12)); border-radius: 6px; }
+.seg { position: absolute; top: 0.25rem; bottom: 0.25rem; border-radius: 6px; padding: 0 0.5rem; display: flex; align-items: center; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--done); color: var(--fg); }
+.seg.busy { background: var(--accent); color: #fff; }
+.seg.need { background: repeating-linear-gradient(135deg, var(--need) 0 8px, color-mix(in srgb, var(--need) 82%, #fff) 8px 16px); color: #fff; font-weight: 600; }
+.seg.past { background: var(--accent-soft); color: var(--accent); }
+.now { position: absolute; top: 1.6rem; bottom: 0; left: calc(10rem + (100% - 10rem) * 0.757); z-index: 2; width: 2px; background: var(--need); }
+.now::before { content: "now 9:05"; position: absolute; top: -1.3rem; left: -1.6rem; font-size: 0.68rem; color: var(--need); font-weight: 700; white-space: nowrap; background: var(--panel); padding: 0 0.25rem; }
+
+.cards { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); padding: 1.1rem; }
+.sc { border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem 0.95rem; display: grid; gap: 0.4rem; }
+.sc.need { border-color: var(--need); background: var(--need-soft); }
+.sc .p { font-size: 0.75rem; color: var(--muted); }
+.sc .t { font-weight: 650; }
+.sc .m { display: flex; gap: 0.8rem; font-size: 0.76rem; color: var(--muted); flex-wrap: wrap; }
+.mini { height: 4px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--accent); }
+
+.inbox { display: grid; }
+.msg { padding: 0.85rem 1.1rem; border-top: 1px solid var(--line); display: grid; gap: 0.3rem; }
+.msg:first-child { border-top: 0; }
+.msg .k { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.msg .k.need { color: var(--need); }
+.msg .k.warn { color: #d97706; }
+.msg .k.info { color: var(--accent); }
+.msg .b { font-size: 0.88rem; }
+.msg .w { font-size: 0.75rem; color: var(--faint); }
+.msg .acts { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 0.25rem 0.65rem; cursor: pointer; font-size: 0.78rem; font-weight: 600; }
+.btn.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+.git { padding: 0.9rem 1.1rem; display: grid; gap: 0.45rem; font-size: 0.85rem; border-top: 1px solid var(--line); }
+.git div { display: flex; justify-content: space-between; }
+.git span:last-child { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><i></i>Mission Control</span>
+  <span class="range" role="group" aria-label="Range"><button type="button" class="on">Today</button><button type="button">3 days</button><button type="button">Week</button></span>
+  <span class="spacer"></span>
+  <span class="q"><span>Session <b class="hot">64%</b></span><span>Week <b>52%</b></span><span>Spend <b>≈$233</b> / 7d</span></span>
+  <span class="theme-switch" role="group" aria-label="Mockup theme"><button type="button" data-set="auto">Auto</button><button type="button" data-set="light">Light</button><button type="button" data-set="dark">Dark</button></span>
+</header>
+
+<div class="layout">
+  <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;min-width:0">
+    <section class="panel" aria-label="Today">
+      <div class="panel-head"><h2>Today</h2><span>every session on one clock, red is time spent waiting on you</span></div>
+      <div class="tl"><div class="tl-inner">
+        <div class="axis"><span>.</span><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:00</span><span>5:00</span><span>6:00</span><span>7:00</span><span>8:00</span><span>9:00</span><span>10:00</span><span>11:00</span></div>
+        <div class="lane"><div class="lane-name">Acme Storefront<small>Opus 5 · ≈$24.60</small></div><div class="track">
+          <span class="seg past" style="left:8.3%;width:24.7%">Design the onboarding flow</span>
+          <span class="seg busy" style="left:52%;width:13.4%">Wire Stripe checkout</span>
+          <span class="seg need" style="left:65.4%;width:10.3%">waiting 1h 14m</span>
+        </div></div>
+        <div class="lane"><div class="lane-name">Blog Engine<small>Fable 5 · ≈$61.20</small></div><div class="track">
+          <span class="seg busy" style="left:49%;width:26.7%">Migrate posts to blocks · 7 of 11</span>
+        </div></div>
+        <div class="lane"><div class="lane-name">Data Pipeline<small>Sonnet 5 · ≈$3.40</small></div><div class="track">
+          <span class="seg past" style="left:0.7%;width:32.6%">Backfill, first pass</span>
+          <span class="seg busy" style="left:69.4%;width:4.7%"></span>
+          <span class="seg need" style="left:74.1%;width:1.6%"></span>
+        </div></div>
+        <div class="lane"><div class="lane-name">Claude Dashboard<small>Opus 5 · ≈$14.20</small></div><div class="track">
+          <span class="seg past" style="left:25%;width:12.5%">Incremental scanning</span>
+          <span class="seg past" style="left:63.9%;width:6.5%">README shots</span>
+        </div></div>
+        <div class="now" aria-hidden="true"></div>
+      </div></div>
+    </section>
+
+    <section class="panel" aria-label="Live sessions">
+      <div class="panel-head"><h2>Live</h2><span>3 sessions</span></div>
+      <div class="cards">
+        <article class="sc need"><span class="p">Acme Storefront · waiting 1h 14m</span><span class="t">Wire Stripe checkout into the cart</span><span class="m"><span>≈$24.60</span><span>$11/h</span><span>412k context</span></span><div class="mini"><i style="width:41%"></i></div></article>
+        <article class="sc need"><span class="p">Data Pipeline · waiting 12m</span><span class="t">Backfill the analytics warehouse</span><span class="m"><span>≈$3.40</span><span>$9/h</span><span>186k context</span></span><div class="mini"><i style="width:19%"></i></div></article>
+        <article class="sc"><span class="p">Blog Engine · working 3h 12m</span><span class="t">Migrate posts to the new block format</span><span class="m"><span>≈$61.20</span><span>$19/h</span><span>731k context</span><span>3 subagents</span></span><div class="mini"><i style="width:73%"></i></div></article>
+      </div>
+    </section>
+  </div>
+
+  <aside class="panel" aria-label="Inbox">
+    <div class="panel-head"><h2>Inbox</h2><span>4 new</span></div>
+    <div class="inbox">
+      <div class="msg"><span class="k need">Question</span><span class="b">Acme Storefront: Which payment provider should checkout use for the wallet flow?</span><span class="w">4 minutes ago</span><span class="acts"><button class="btn go" type="button">Answer in terminal</button><button class="btn" type="button">Transcript</button></span></div>
+      <div class="msg"><span class="k need">Permission</span><span class="b mono" style="font-size:0.8rem">Bash node scripts/backfill.mjs --apply --from 2026-01-01</span><span class="w">Data Pipeline · 12 minutes ago</span><span class="acts"><button class="btn go" type="button">Open</button></span></div>
+      <div class="msg"><span class="k warn">Stuck</span><span class="b">Data Pipeline was busy with no output for 20 minutes</span><span class="w">38 minutes ago</span></div>
+      <div class="msg"><span class="k info">Budget</span><span class="b">75% of your $200 weekly budget used</span><span class="w">2 hours ago</span></div>
+    </div>
+    <div class="git"><b>Unpushed work</b>
+      <div><span>Acme Storefront</span><span>5 changed · 2 ahead</span></div>
+      <div><span>Design System</span><span>3 changed</span></div>
+      <div><span>Data Pipeline</span><span>2 changed · 1 ahead</span></div>
+      <div><span>Claude Dashboard</span><span>1 changed · 3 ahead</span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-set]');
+  function set(mode) {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === mode)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set); }); });
+  set(new URLSearchParams(location.search).get('theme') || 'auto');
+})();
+</script>
+</body>
+</html>

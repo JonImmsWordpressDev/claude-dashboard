@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A: Lanes</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f1ec; --fg: #1d1b17; --muted: #6d675c; --faint: #a39c8f; --line: #e0dbd0;
+  --card: #ffffff; --lane: #ebe7de;
+  --need: #d9480f; --need-bg: #fff0e6; --busy: #1971c2; --busy-bg: #e7f1fc; --done: #2b8a3e; --done-bg: #e8f6eb;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --fg: #ecebe8; --muted: #a09d96; --faint: #6c6a65; --line: #2a2a2a;
+  --card: #1b1b1b; --lane: #171717;
+  --need: #ff8a3d; --need-bg: #2e1d12; --busy: #64a8ff; --busy-bg: #14223a; --done: #5fd07a; --done-bg: #142818;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --fg: #ecebe8; --muted: #a09d96; --faint: #6c6a65; --line: #2a2a2a;
+    --card: #1b1b1b; --lane: #171717;
+    --need: #ff8a3d; --need-bg: #2e1d12; --busy: #64a8ff; --busy-bg: #14223a; --done: #5fd07a; --done-bg: #142818;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--busy); outline-offset: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+header { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1.5rem; flex-wrap: wrap; }
+.brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+.brand span { color: var(--need); }
+.search { flex: 1; min-width: 12rem; max-width: 24rem; padding: 0.45rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+.spacer { flex: 1; }
+.meters { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.meter { display: grid; gap: 0.2rem; min-width: 7.5rem; font-size: 0.75rem; color: var(--muted); }
+.meter b { color: var(--fg); font-weight: 700; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--busy); border-radius: 3px; }
+.bar i.warn { background: var(--need); }
+.theme-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--lane); }
+.theme-switch button { border: 0; background: none; padding: 0.15rem 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.72rem; color: var(--muted); }
+.theme-switch button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: var(--shadow); }
+
+.lanes { display: grid; gap: 1rem; padding: 0.5rem 1.5rem 1.5rem; grid-template-columns: 1fr; }
+@media (min-width: 980px) { .lanes { grid-template-columns: 1.15fr 1fr 1fr; } }
+.lane { background: var(--lane); border-radius: 16px; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.lane-head { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; padding: 0 0.25rem; }
+.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.lane-head .n { color: var(--muted); font-weight: 500; }
+.lane-head .hint { margin-left: auto; color: var(--faint); font-weight: 400; font-size: 0.78rem; }
+
+.card { background: var(--card); border-radius: 12px; padding: 0.9rem 1rem; box-shadow: var(--shadow); border-left: 4px solid transparent; display: grid; gap: 0.45rem; }
+.card.need { border-left-color: var(--need); }
+.card.busy { border-left-color: var(--busy); }
+.card.done { border-left-color: var(--done); }
+.proj { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.title { font-weight: 650; font-size: 0.98rem; }
+.ask { background: var(--need-bg); color: var(--fg); padding: 0.55rem 0.7rem; border-radius: 8px; font-size: 0.88rem; }
+.ask b { color: var(--need); }
+.cmd { background: var(--need-bg); padding: 0.45rem 0.7rem; border-radius: 8px; font-size: 0.8rem; overflow-wrap: anywhere; }
+.prog { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--muted); }
+.prog .bar i { background: var(--busy); }
+.stats { display: flex; gap: 0.9rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+.stats b { color: var(--fg); font-weight: 600; }
+.acts { display: flex; gap: 0.4rem; }
+.btn { padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+.btn.primary { background: var(--need); border-color: var(--need); color: #fff; }
+.agents { display: flex; gap: 0.3rem; align-items: center; font-size: 0.75rem; color: var(--muted); }
+.agents i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; }
+.warn-line { font-size: 0.8rem; color: var(--need); }
+
+.strip { margin: 0 1.5rem 2rem; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 0.9rem 1.1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+.strip h2 { font-size: 0.85rem; margin: 0; }
+.chip { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--lane); font-size: 0.8rem; }
+.chip b { color: var(--need); }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Mission<span>.</span>Control</span>
+  <input class="search" type="search" placeholder="Search sessions, projects, transcripts" aria-label="Search">
+  <span class="spacer"></span>
+  <div class="meters">
+    <div class="meter"><span>Session <b>64%</b> · resets 3h</span><span class="bar"><i class="warn" style="width:64%"></i></span></div>
+    <div class="meter"><span>Week <b>52%</b> · on pace</span><span class="bar"><i style="width:52%"></i></span></div>
+    <div class="meter"><span>Budget <b>$143 / $200</b></span><span class="bar"><i style="width:72%"></i></span></div>
+  </div>
+  <span class="theme-switch" role="group" aria-label="Mockup theme"><button type="button" data-set="auto">Auto</button><button type="button" data-set="light">Light</button><button type="button" data-set="dark">Dark</button></span>
+</header>
+
+<main class="lanes">
+  <section class="lane" aria-label="Needs you">
+    <div class="lane-head"><i class="dot" style="background:var(--need)"></i>Needs you <span class="n">2</span><span class="hint">oldest first</span></div>
+    <article class="card need">
+      <div class="proj"><span>Acme Storefront</span><span class="mono">waiting 1h 14m</span></div>
+      <div class="title">Wire Stripe checkout into the cart</div>
+      <div class="ask"><b>Question:</b> Which payment provider should checkout use for the wallet flow? Payment Request API or Stripe Link?</div>
+      <div class="stats"><span><b>≈$24.60</b> · $11/h</span><span>context <b>412k</b> / 1M</span><span>Opus 5</span></div>
+      <div class="acts"><button class="btn primary" type="button">Open in terminal</button><button class="btn" type="button">Transcript</button></div>
+    </article>
+    <article class="card need">
+      <div class="proj"><span>Data Pipeline</span><span class="mono">waiting 12m</span></div>
+      <div class="title">Backfill the analytics warehouse</div>
+      <div class="cmd mono">Allow? Bash node scripts/backfill.mjs --apply --from 2026-01-01</div>
+      <div class="prog"><span>Applying the backfill · 4 of 9</span><span class="bar"><i style="width:44%"></i></span></div>
+      <div class="stats"><span><b>≈$3.40</b> · $9/h</span><span>context <b>186k</b> / 1M</span><span>Sonnet 5</span></div>
+      <div class="acts"><button class="btn primary" type="button">Open in terminal</button><button class="btn" type="button">Transcript</button></div>
+    </article>
+  </section>
+
+  <section class="lane" aria-label="Working">
+    <div class="lane-head"><i class="dot" style="background:var(--busy)"></i>Working <span class="n">1</span></div>
+    <article class="card busy">
+      <div class="proj"><span>Blog Engine</span><span class="mono">3h 12m</span></div>
+      <div class="title">Migrate posts to the new block format</div>
+      <div class="prog"><span>Converting legacy shortcodes · 7 of 11 tasks</span><span class="bar"><i style="width:64%"></i></span></div>
+      <div class="agents"><i style="background:#22b8cf"></i><i style="background:#4c6ef5"></i><i style="background:#ae3ec9"></i> 3 subagents, 2 active</div>
+      <div class="stats"><span><b>≈$61.20</b> · $19/h</span><span>context <b>731k</b> / 1M</span><span>Fable 5</span></div>
+      <div class="warn-line">Context 73% full, compaction likely within the hour</div>
+    </article>
+  </section>
+
+  <section class="lane" aria-label="Done today">
+    <div class="lane-head"><i class="dot" style="background:var(--done)"></i>Done today <span class="n">3</span></div>
+    <article class="card done">
+      <div class="proj"><span>Claude Dashboard</span><span class="mono">38m ago</span></div>
+      <div class="title">Refresh the README screenshots</div>
+      <div class="stats"><span><b>≈$14.20</b></span><span>Opus 5</span><span>1 unpushed commit</span></div>
+    </article>
+    <article class="card done">
+      <div class="proj"><span>Claude Dashboard</span><span class="mono">6h ago</span></div>
+      <div class="title">Incremental transcript scanning</div>
+      <div class="stats"><span><b>≈$9.80</b></span><span>Fable 5</span></div>
+    </article>
+    <article class="card done">
+      <div class="proj"><span>Acme Storefront</span><span class="mono">2h ago</span></div>
+      <div class="title">Fix the flaky checkout test</div>
+      <div class="warn-line">Committed on worktree fix-flaky-checkout, not merged</div>
+    </article>
+  </section>
+</main>
+
+<section class="strip" aria-label="Unpushed work">
+  <h2>Unpushed work</h2>
+  <span class="chip">Acme Storefront <b>5 changes</b> · 2 ahead</span>
+  <span class="chip">Data Pipeline <b>2 changes</b> · 1 ahead</span>
+  <span class="chip">Claude Dashboard <b>1 change</b> · 3 ahead</span>
+  <span class="chip">Design System <b>3 changes</b></span>
+</section>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-set]');
+  function set(mode) {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === mode)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set); }); });
+  set(new URLSearchParams(location.search).get('theme') || 'auto');
+})();
+</script>
+</body>
+</html>
