@@ -1036,6 +1036,136 @@
     .hv-money .big { font-size: 32px; }
     .heat { max-width: 100%; }
   }
+
+  /* ---------- Bento (#18): a dark tile grid. Same data and controls as the
+     board; the live rail, limits and spend move into tiles at the top, and
+     the rest of the page keeps its sections in the same rounded tiles. ---------- */
+  #bento { display: none; }
+  :root[data-theme="bento"] {
+    color-scheme: dark;
+    --disp-font: var(--ui-font);
+    --bg: #07080d;
+    --surface: #10121b;
+    --surface2: #1a1d2b;
+    --ink: #f1f2f8;
+    --muted: #a1a6c2;
+    --faint: #5d6280;
+    --line: #1c1f2e;
+    --accent: #a78bfa;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --chip-bg: #1a1d2b;
+    --warn-bg: rgba(251, 191, 36, 0.10);
+    --accent-bg: rgba(167, 139, 250, 0.12);
+    --glow: 0 0 10px;
+    --flap: #1a1d2b;
+    --flap-hi: #1a1d2b;
+    --flap-split: transparent;
+    --amber-ink: #07080d;
+    --bt-pink: #f472b6;
+    --bt-blue: #60a5fa;
+    --bt-halo: rgba(167, 139, 250, 0.18);
+  }
+  :root[data-theme="bento"] header { background: transparent; border-bottom: 0; padding: 18px 24px 8px; }
+  :root[data-theme="bento"] header h1 {
+    font-size: 19px; font-weight: 800; letter-spacing: -0.03em;
+    background: linear-gradient(90deg, var(--accent), var(--bt-pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  :root[data-theme="bento"] #search { border-radius: 999px; }
+  :root[data-theme="bento"] #quota, :root[data-theme="bento"] #live { display: none; }
+  :root[data-theme="bento"] #bento {
+    display: grid; gap: 14px; padding: 14px 24px 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 1000px) {
+    :root[data-theme="bento"] #bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); }
+    #bento .bt-row2 { grid-row: span 2; }
+  }
+  #bento .bt-span2 { grid-column: span 2; }
+  .bt-tile {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: 18px 20px; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+  }
+  .bt-tile h2 {
+    display: flex; align-items: baseline; gap: 8px;
+    font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .bt-tile h2 .n { font-family: var(--mono-font); color: var(--faint); letter-spacing: 0; }
+  .bt-tile h2 .bt-more {
+    margin-left: auto; border: 0; background: none; cursor: pointer; padding: 0;
+    font: 500 12px var(--ui-font); color: var(--faint); text-transform: none; letter-spacing: 0;
+  }
+  .bt-tile h2 .bt-more:hover { color: var(--accent); }
+  .bt-hero { background: radial-gradient(120% 140% at 0% 0%, var(--bt-halo), transparent 60%), var(--surface); }
+  .bt-big { font-size: 38px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bt-small { color: var(--muted); font-size: 13px; }
+  .bt-empty { color: var(--muted); font-size: 13px; }
+  .bt-empty code { color: var(--ink); }
+  .bt-hot { color: var(--warn); }
+  .bt-ring { display: flex; align-items: center; gap: 16px; }
+  .bt-ring .bt-big { font-size: 30px; }
+  .bt-live { display: flex; flex-direction: column; gap: 10px; }
+  .bt-sess { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+  .bt-sess.waiting { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 25%, transparent); }
+  .bt-orb {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    color: #fff; font-weight: 800; font-size: 13px; flex: none;
+    background: linear-gradient(135deg, var(--bt-blue), var(--accent));
+  }
+  .bt-sess.waiting .bt-orb {
+    background: linear-gradient(135deg, var(--warn), var(--bt-pink));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 25%, transparent);
+  }
+  #bento .dep-row {
+    grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 14px;
+    background: none; border: 0; border-radius: 0; padding: 0;
+  }
+  #bento .dep-proj { grid-column: 1; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  #bento .dep-mid { grid-column: 1 / -1; grid-row: 2; }
+  #bento .dep-right { grid-column: 2; grid-row: 1; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+  #bento .dep-title { font-size: 14px; font-weight: 650; }
+  #bento .dep-reason { color: var(--warn); }
+  .bt-bars { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-top: auto; }
+  .bt-bars i {
+    flex: 1; border-radius: 6px 6px 2px 2px; min-height: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--bt-pink)); opacity: 0.8;
+  }
+  .bt-bars i.zero { background: var(--line); opacity: 1; }
+  .bt-bars i.now { opacity: 1; box-shadow: 0 0 14px var(--bt-halo); }
+  .bt-bars .bt-budget { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--warn); opacity: 0.7; pointer-events: none; }
+  .bt-weeks { display: flex; gap: 6px; font-size: 11px; color: var(--faint); font-family: var(--mono-font); }
+  .bt-weeks span { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; }
+  .bt-list { display: flex; flex-direction: column; }
+  .bt-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .bt-list > div:last-child { border-bottom: 0; }
+  .bt-list .bt-name { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .bt-list .bt-name:hover { color: var(--accent); }
+  .bt-list .bt-ahead { color: var(--warn); font-weight: 700; font-family: var(--mono-font); }
+  .bt-list .bt-cost { font-family: var(--mono-font); color: var(--ink); }
+  .bt-feed { display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
+  .bt-feed > div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 10px; }
+  .bt-feed time { color: var(--faint); font-size: 12px; font-family: var(--mono-font); }
+  .bt-feed .k { font-weight: 700; color: var(--accent); }
+  .bt-feed .k.need { color: var(--warn); }
+  .bt-feed .k.stuck { color: var(--bt-pink); }
+  :root[data-theme="bento"] .card { border-radius: 20px; padding: 16px 20px 10px; }
+  :root[data-theme="bento"] #grid { gap: 14px; }
+  :root[data-theme="bento"] .flap { border-radius: 999px; box-shadow: none; }
+  :root[data-theme="bento"] .st { font: 700 11px var(--ui-font); letter-spacing: 0.04em; padding: 3px 10px; }
+  :root[data-theme="bento"] .st.st-busy { background: color-mix(in srgb, var(--bt-blue) 18%, transparent); color: var(--bt-blue); }
+  :root[data-theme="bento"] .st.st-waiting { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); box-shadow: none; }
+  :root[data-theme="bento"] .badge { border-radius: 999px; }
+  @media (max-width: 700px) {
+    :root[data-theme="bento"] header { padding: 12px 16px 6px; }
+    :root[data-theme="bento"] header h1 { font-size: 15px; font-weight: 750; }
+    :root[data-theme="bento"] #bento { grid-template-columns: minmax(0, 1fr); padding: 10px 16px 0; }
+    #bento .bt-span2 { grid-column: auto; }
+    #bento .dep-row { grid-template-columns: minmax(0, 1fr); }
+    #bento .dep-right { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+    .bt-sess { grid-template-columns: minmax(0, 1fr); }
+    .bt-orb { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1057,6 +1187,7 @@
   <button id="gear" class="hd-btn" title="Settings" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg></button>
 </header>
 
+<section id="bento" aria-label="Overview"></section>
 <section id="live"></section>
 <main>
   <section id="guide" hidden aria-label="How to read this board"></section>
@@ -1225,9 +1356,13 @@ function meter(label, pct, title, extra = '') {
 
 // Limit forecast for a usage meter: an amber "→ 3:40 PM" when the current
 // pace runs out before the reset, and the projection in the tooltip.
+function limitWhen(ms) {
+  const sameDay = new Date(ms).toDateString() === new Date().toDateString();
+  return (sameDay ? '' : new Date(ms).toLocaleDateString(undefined, { weekday: 'short' }) + ' ') + fmtWhen(ms);
+}
+
 function forecastMeter(label, pct, resetsRaw, f) {
-  const sameDay = (ms) => new Date(ms).toDateString() === new Date().toDateString();
-  const when = (ms) => (sameDay(ms) ? '' : new Date(ms).toLocaleDateString(undefined, { weekday: 'short' }) + ' ') + fmtWhen(ms);
+  const when = limitWhen;
   const parsed = Date.parse(resetsRaw);
   const resetAt = resetsRaw ? (Number.isFinite(parsed) ? when(parsed) : resetsRaw) : '';
   const resets = resetAt ? 'resets ' + resetAt : '';
@@ -1579,6 +1714,100 @@ function renderDigest(state) {
   patch($('#digest-body'), html);
 }
 
+// ---------- Bento theme: the overview tiles above the project grid ----------
+function bentoInitials(name) {
+  const words = String(name || '?').split(/[\s._-]+/).filter(Boolean);
+  return ((words[0] || '?')[0] + (words.length > 1 ? words[1][0] : (words[0][1] || ''))).toUpperCase();
+}
+
+function bentoRing(pct, from, to, id) {
+  const r = 26, c = 2 * Math.PI * r;
+  const len = (Math.max(0, Math.min(100, pct)) / 100) * c;
+  return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="url(#${id})" stroke-width="8" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`;
+}
+
+function bentoLimit(title, pct, resetsRaw, f, grad) {
+  if (pct == null) return `<section class="bt-tile"><h2>${title}</h2><div class="bt-empty">No usage reading yet.</div></section>`;
+  const parsed = Date.parse(resetsRaw);
+  const reset = resetsRaw ? 'resets ' + (Number.isFinite(parsed) ? limitWhen(parsed) : resetsRaw) : '';
+  let note = esc(reset);
+  if (f && f.hitAt && f.utilization < 100) note = `<span class="bt-hot">full at ${esc(limitWhen(f.hitAt))}</span>`;
+  else if (f && f.projected != null) note = `projected ${Math.round(f.projected)}%`;
+  return `<section class="bt-tile" title="${esc(reset)}"><h2>${title}</h2>
+    <div class="bt-ring">${bentoRing(pct, grad[0], grad[1], grad[2])}
+      <div><div class="bt-big">${Math.round(pct)}%</div><div class="bt-small">${note}</div></div></div></section>`;
+}
+
+function bentoSpend(state) {
+  const weeks = state.weeklyCost || [];
+  const b = state.budget;
+  const now = weeks[weeks.length - 1] || 0;
+  const max = Math.max(1, ...weeks, b ? b.limit : 0);
+  const end = new Date();
+  end.setHours(24, 0, 0, 0);
+  const bars = [], labels = [];
+  weeks.forEach((v, i) => {
+    const ago = weeks.length - 1 - i;
+    const start = new Date(end.getTime() - (ago + 1) * 7 * 86400000);
+    const day = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const tip = `${ago === 0 ? 'last 7 days' : `7 days from ${day}`}: ≈$${v.toFixed(0)}`;
+    bars.push(`<i class="${v ? '' : 'zero'} ${ago === 0 ? 'now' : ''}" style="height:${Math.max(3, (v / max) * 100).toFixed(1)}%" title="${esc(tip)}"></i>`);
+    labels.push(`<span>${ago === 0 ? 'now' : esc(day)}</span>`);
+  });
+  const budgetLine = b ? `<span class="bt-budget" style="bottom:${((b.limit / max) * 100).toFixed(1)}%" title="your $${b.limit} weekly budget"></span>` : '';
+  const sub = b
+    ? `$${b.spent.toFixed(0)} of your $${b.limit} budget`
+    : `last 7 days · ${esc(costWording().noun)}`;
+  return `<section class="bt-tile bt-span2" aria-label="Spend"><h2>Spend this week</h2>
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="bt-big" title="${esc(costWording().tip)}">≈$${now >= 100 ? Math.round(now) : now.toFixed(2)}</span><span class="bt-small">${sub}</span></div>
+    ${weeks.length ? `<div class="bt-bars" role="img" aria-label="${esc(costWording().noun)} per week, last ${weeks.length} weeks">${bars.join('')}${budgetLine}</div><div class="bt-weeks" aria-hidden="true">${labels.join('')}</div>` : ''}
+  </section>`;
+}
+
+function bentoEventClass(kind) {
+  return kind === 'needs you' || kind === 'still waiting' ? 'need' : kind === 'stuck' ? 'stuck' : '';
+}
+
+function renderBento(state) {
+  const live = state.liveSessions || [];
+  const q = state.quota || {};
+  const projects = state.projects || [];
+  const liveTile = `<section class="bt-tile bt-hero bt-span2 bt-row2" aria-label="Live sessions">
+    <h2>Live now${live.length ? ` <span class="n">${live.length}</span>` : ''}</h2>
+    ${live.length
+      ? `<div class="bt-live">${live.map((s) => `<div class="bt-sess ${s.status === 'waiting' ? 'waiting' : ''}"><span class="bt-orb" aria-hidden="true">${esc(bentoInitials(s.projectName))}</span>${liveCard(s)}</div>`).join('')}</div>`
+      : '<div class="bt-empty">No sessions running. Start one with <code class="mono">claude</code> in any project.</div>'}
+  </section>`;
+  const unpushed = projects.filter((p) => p.git && p.git.ahead > 0).sort((a, b) => b.git.ahead - a.git.ahead).slice(0, 5);
+  const unpushedTile = `<section class="bt-tile" aria-label="Unpushed work"><h2>Unpushed</h2>
+    ${unpushed.length
+      ? `<div class="bt-list">${unpushed.map((p) => `<div><span class="bt-name" data-detail="${esc(p.path)}" data-detail-name="${esc(p.name)}" title="${esc(p.path)}">${esc(p.name)}</span><span class="bt-ahead" title="${p.git.ahead} commit${p.git.ahead === 1 ? '' : 's'} not pushed">↑${p.git.ahead}</span></div>`).join('')}</div>`
+      : '<div class="bt-empty">Everything is pushed.</div>'}
+  </section>`;
+  const top = projects.filter((p) => fmtCost(p.spend7d)).sort((a, b) => b.spend7d - a.spend7d).slice(0, 5);
+  const topTile = `<section class="bt-tile" aria-label="Top projects"><h2>Top projects this week</h2>
+    ${top.length
+      ? `<div class="bt-list">${top.map((p) => `<div><span class="bt-name" data-detail="${esc(p.path)}" data-detail-name="${esc(p.name)}" title="${esc(p.path)}">${esc(p.name)}</span>${costChip(p.spend7d, { cls: 'bt-cost' })}</div>`).join('')}</div>`
+      : '<div class="bt-empty">No spend in the last 7 days.</div>'}
+  </section>`;
+  const events = (state.events || []).slice(0, 5);
+  const awayTile = `<section class="bt-tile bt-span2" aria-label="While you were away">
+    <h2>While you were away<button class="bt-more" data-bento="catchup" type="button">See all</button></h2>
+    ${events.length
+      ? `<div class="bt-feed">${events.map((e) => `<div><time>${esc(relTime(e.at))}</time><span><span class="k ${bentoEventClass(e.kind)}">${esc(e.kind)}</span> · ${esc(e.project)}: ${esc(e.body)}</span></div>`).join('')}</div>`
+      : '<div class="bt-empty">Nothing yet. Waiting, stuck and budget events show up here.</div>'}
+  </section>`;
+  patch($('#bento'),
+    liveTile +
+    bentoLimit('Session limit', q.utilization, q.resetsAt, state.forecast && state.forecast.session, ['var(--warn)', 'var(--bt-pink)', 'bt-g1']) +
+    bentoLimit('Week', q.weeklyUtilization, q.weeklyResetsAt, state.forecast && state.forecast.week, ['var(--bt-blue)', 'var(--accent)', 'bt-g2']) +
+    bentoSpend(state) + unpushedTile + topTile + awayTile);
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-bento="catchup"]')) openCatchUp();
+});
+
 let renderDeferred = false; // an SSE tick arrived while a rename input was open
 function render(state) {
   // Rebuilding the DOM mid-edit would wipe the rename input; catch up afterwards.
@@ -1625,13 +1854,19 @@ function render(state) {
     patch(qEl, spendChip);
   }
 
-  // live rail
+  // live rail (Bento shows the same rows in its "Live now" tile instead)
   const live = state.liveSessions || [];
-  patch($('#live'),
-    `<div class="sec-head">Running now${live.length ? ` <span class="n">${live.length}</span>` : ''}</div>` +
-    (live.length
-      ? `<div class="rows">${live.map(liveCard).join('')}</div>`
-      : `<div class="live-none">No sessions running. Start one with <code class="mono">claude</code> in any project.</div>`));
+  if (state.theme === 'bento') {
+    patch($('#live'), '');
+    renderBento(state);
+  } else {
+    patch($('#bento'), '');
+    patch($('#live'),
+      `<div class="sec-head">Running now${live.length ? ` <span class="n">${live.length}</span>` : ''}</div>` +
+      (live.length
+        ? `<div class="rows">${live.map(liveCard).join('')}</div>`
+        : `<div class="live-none">No sessions running. Start one with <code class="mono">claude</code> in any project.</div>`));
+  }
 
   renderGitAttention(state);
   renderPinned(state);

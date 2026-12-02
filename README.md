@@ -291,7 +291,7 @@ The ⚙ gear in the header opens settings — no JSON editing required:
 - **Terminal** for open/new-session buttons: Ghostty, iTerm2, or Terminal.app, auto-detected (`config.json`). With Ghostty 1.3 or later already running, sessions open as tabs in its front window (macOS asks once for Automation permission); otherwise they open in a new window
 - **Claude desktop app**: lets `open ⬈` hand a session to the Claude app instead of a terminal
 - **Usage meters** on/off — this is the switch for the one automatic network call
-- **Theme**: Departures board (follows system light/dark), Phosphor, Amber CRT, Midnight, or Newsprint (`config.json`)
+- **Theme**: Departures board (follows system light/dark), Phosphor, Amber CRT, Midnight, Newsprint, or Bento (a dark tile grid with live sessions, limit rings, weekly spend, unpushed work, top projects and the catch-up feed up top) (`config.json`)
 - **Weekly budget** in dollars — drives the header meter and the 75 / 90 / 100% alerts; `0` turns it off
 - **Idle reminder** in minutes — one extra notification when a session has waited that long; `0` turns it off
 - **End-of-day summary** at a time you pick (24-hour `HH:MM`, e.g. `18:00`; empty, the default, turns it off): one notification a day with today's session count and estimated cost, any session still on **needs you**, and repos with unpushed or uncommitted work. It also lands in the catch-up bell. If the dashboard starts after that time, it waits for tomorrow rather than firing late.
