@@ -288,7 +288,7 @@ The link carries a pairing key after `#`, which browsers never send to a server;
 The ⚙ gear in the header opens settings — no JSON editing required:
 
 - **Notifications** on/off (writes `config.json`); per-project mute lives on each project's slide-over
-- **Terminal** for open/new-session buttons: Ghostty, iTerm2, or Terminal.app, auto-detected (`config.json`)
+- **Terminal** for open/new-session buttons: Ghostty, iTerm2, or Terminal.app, auto-detected (`config.json`). With Ghostty 1.3 or later already running, sessions open as tabs in its front window (macOS asks once for Automation permission); otherwise they open in a new window
 - **Claude desktop app**: lets `open ⬈` hand a session to the Claude app instead of a terminal
 - **Usage meters** on/off — this is the switch for the one automatic network call
 - **Theme**: Departures board (follows system light/dark), Phosphor, Amber CRT, Midnight, or Newsprint (`config.json`)
