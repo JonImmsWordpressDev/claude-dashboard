@@ -2011,6 +2011,22 @@ test('revealCommand is per platform and never interpolates into a shell string',
   assert.equal(args[1], "/p/it's; rm -rf /"); // passed as one argv entry, untouched
 });
 
+// --- Ghostty tabs ---
+test('ghosttyTabArgs passes cwd and command as argv, never inside the script', () => {
+  const { ghosttyTabArgs } = require('../lib/opener');
+  const cwd = `/Users/j/it's "odd"; rm -rf ~`;
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const args = ghosttyTabArgs(cwd, `claude --resume ${id}`);
+  assert.equal(args.length, 4);
+  assert.equal(args[0], '-e');
+  assert.ok(args[1].startsWith('on run argv'));
+  assert.ok(args[1].includes('new tab with configuration'));
+  assert.ok(!args[1].includes(cwd) && !args[1].includes(id));
+  assert.equal(args[2], cwd);
+  assert.equal(args[3], `shell:zsh -ilc 'claude --resume ${id}'`);
+  assert.equal(ghosttyTabArgs('/p', 'claude')[3], "shell:zsh -ilc 'claude'");
+});
+
 // --- toolset: final-review fixes ---
 {
   const tsm = require('../lib/toolset');
