@@ -21,7 +21,7 @@ const { createRemoteServer } = require('./lib/remote');
 const { sessionChangeList, sessionFileDiff } = require('./lib/changes');
 const { demoState, demoStats, demoSession, demoChanges, demoInventory, demoProject, demoFame } = require('./lib/demo');
 const fameCache = new Map(); // days -> { at, data }; git log per project is too slow to run per click
-const { runSelfUpdate } = require('./lib/update');
+const { runSelfUpdate, alreadyRunningMessage } = require('./lib/update');
 const { readInventory } = require('./lib/inventory');
 const { readToolset } = require('./lib/toolset');
 const DEMO = process.env.CLAUDE_DASH_DEMO === '1';
@@ -645,9 +645,14 @@ server.on('error', (err) => {
       r.on('data', (c) => (body += c));
       r.on('end', () => {
         let ok = false;
-        try { ok = JSON.parse(body).ok === true; } catch { /* not ours */ }
+        let runningVersion = null;
+        try {
+          const h = JSON.parse(body);
+          ok = h.ok === true;
+          runningVersion = typeof h.version === 'string' ? h.version : null;
+        } catch { /* not ours */ }
         if (ok) {
-          console.log(`claude-dashboard is already running at ${DASH_URL}`);
+          for (const line of alreadyRunningMessage(DASH_URL, runningVersion, VERSION)) console.log(line);
           if (OPEN) openBrowser(DASH_URL);
           process.exit(0);
         } else {

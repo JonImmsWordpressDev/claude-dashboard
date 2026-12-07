@@ -837,6 +837,33 @@ test('updateOutcome reports unchanged when disk still matches the running versio
   assert.deepEqual(updateOutcome('1.8.0', null, true), { unchanged: true, willRestart: false });
 });
 
+// --- npx finding a dashboard already running ---
+const { isOlderVersion, alreadyRunningMessage } = require('../lib/update');
+
+test('isOlderVersion compares dotted versions numerically', () => {
+  assert.equal(isOlderVersion('1.24.0', '1.25.0'), true);
+  assert.equal(isOlderVersion('1.9.0', '1.10.0'), true);
+  assert.equal(isOlderVersion('1.25.0', '1.25.0'), false);
+  assert.equal(isOlderVersion('2.0.0', '1.25.0'), false);
+  assert.equal(isOlderVersion('1.25', '1.25.0'), false);
+  assert.equal(isOlderVersion('dev', '1.25.0'), false);
+});
+
+test('alreadyRunningMessage warns when the running copy is older', () => {
+  const url = 'http://127.0.0.1:4517';
+  const lines = alreadyRunningMessage(url, '1.24.0', '1.25.0');
+  assert.equal(lines[0], `claude-dashboard is already running at ${url}`);
+  assert.equal(lines.length, 3);
+  assert.match(lines[1], /v1\.24\.0, older than this one \(v1\.25\.0\)/);
+});
+
+test('alreadyRunningMessage stays one line for same, newer or unknown versions', () => {
+  const url = 'http://127.0.0.1:4517';
+  assert.equal(alreadyRunningMessage(url, '1.25.0', '1.25.0').length, 1);
+  assert.equal(alreadyRunningMessage(url, '1.26.0', '1.25.0').length, 1);
+  assert.equal(alreadyRunningMessage(url, null, '1.25.0').length, 1);
+});
+
 // --- waitingReason and reasonText ---
 const { waitingReason, reasonText } = require('../lib/transcripts');
 

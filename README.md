@@ -110,6 +110,15 @@ brew install claude-dashboard
 brew services start claude-dashboard   # always-on, starts at login
 ```
 
+### Still seeing the old version?
+
+Check which version you are running: it is in ⚙ settings, or run `curl -s http://127.0.0.1:4517/api/health`.
+
+- **npx shows an older UI than this README describes.** npx runs the latest version on npm, and a release can reach this repo before it reaches npm. Compare with `npm view claude-mission-control version`. To run the newest code right now, run it from a clone: `git clone https://github.com/JonImmsWordpressDev/claude-dashboard && cd claude-dashboard && node server.js`.
+- **npx ran an old cached copy.** Ask for the newest one explicitly: `npx claude-mission-control@latest`.
+- **An older dashboard is already running.** Only one copy can use port 4517, and npx opens whichever one is already up. It prints a note when that copy is older. Restart or update the running copy: `brew upgrade claude-dashboard && brew services restart claude-dashboard` for Homebrew, `npm install -g claude-mission-control@latest` then restart for a global npm install, `git pull` then `launchctl kickstart -k gui/$(id -u)/com.claude-dashboard` for `./install.sh` on macOS (`systemctl --user restart claude-dashboard` on Linux). A copy started by hand stops with Ctrl+C in its terminal.
+- **The browser shows a cached page.** Reload with Cmd+Shift+R (Ctrl+Shift+R on Windows and Linux), or close and reopen the installed app window.
+
 ## Claude Code plugin
 
 Install it from inside Claude Code:
