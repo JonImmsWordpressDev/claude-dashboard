@@ -448,6 +448,24 @@ test('dailyCostSeries zero-fills and ends today', () => {
   assert.equal(doubled[1].cost, 10);
 });
 
+test('weeklyBuckets sums days into weeks, oldest first', () => {
+  const series = Array.from({ length: 14 }, (_, i) => ({ cost: i < 7 ? 0.1 : 1 }));
+  assert.deepEqual(require('../lib/transcripts').weeklyBuckets(series), [0.7, 7]);
+});
+
+test('weekly cost counts usage by day, not by last activity', () => {
+  // A session resumed today whose only usage was 30 days ago adds nothing to this week.
+  const { weeklyBuckets } = require('../lib/transcripts');
+  const today = new Date(2026, 7, 11, 16, 0).getTime();
+  const old = { '2026-07-12': { 'claude-opus-5': { input: 1_000_000, output: 0, cacheRead: 0, cacheCreation: 0 } } };
+  const weeks = weeklyBuckets(dailyCostSeries([old], 56, today));
+  assert.equal(weeks.length, 8);
+  assert.equal(weeks[7], 0);
+  assert.equal(weeks[3], 5); // Jul 12 falls in the week of Jul 8 to 14
+  const now = { '2026-08-11': { 'claude-opus-5': { input: 1_000_000, output: 0, cacheRead: 0, cacheCreation: 0 } } };
+  assert.equal(weeklyBuckets(dailyCostSeries([old, now], 56, today))[7], 5);
+});
+
 // --- Week × hour heatmap ---
 const { weekHourHeat } = require('../lib/history');
 
