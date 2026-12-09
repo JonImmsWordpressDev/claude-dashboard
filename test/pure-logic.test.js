@@ -2068,8 +2068,9 @@ test('ghosttyTabArgs passes cwd and command as argv, never inside the script', (
   assert.ok(args[1].includes('new tab with configuration'));
   assert.ok(!args[1].includes(cwd) && !args[1].includes(id));
   assert.equal(args[2], cwd);
-  assert.equal(args[3], `shell:zsh -ilc 'claude --resume ${id}'`);
-  assert.equal(ghosttyTabArgs('/p', 'claude')[3], "shell:zsh -ilc 'claude'");
+  assert.equal(args[3], `zsh -ilc 'claude --resume ${id}'`);
+  assert.equal(ghosttyTabArgs('/p', 'claude')[3], "zsh -ilc 'claude'");
+  assert.ok(!args[3].startsWith('shell:'), 'Ghostty execs the command line as-is (#30)');
 });
 
 // --- toolset: final-review fixes ---
