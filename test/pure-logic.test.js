@@ -1755,6 +1755,18 @@ test('frontmatterDescription reads the description line of YAML frontmatter', ()
   assert.equal(frontmatterDescription(''), null);
 });
 
+test('frontmatterDescription joins block scalars and unescapes single quotes', () => {
+  const fm = (d) => `---\nname: x\n${d}\nmodel: sonnet\n---\nbody`;
+  assert.equal(frontmatterDescription(fm('description: >-\n  Folded text here\n  more.')), 'Folded text here more.');
+  assert.equal(frontmatterDescription(fm('description: >\n  One\n\n  two')), 'One two');
+  assert.equal(frontmatterDescription(fm('description: |\n    Literal\n    lines')), 'Literal lines');
+  assert.equal(frontmatterDescription(fm('description: |-\n  Only line')), 'Only line');
+  assert.equal(frontmatterDescription(fm('description: Plain start\n  continued here')), 'Plain start continued here');
+  assert.equal(frontmatterDescription(fm("description: 'Jon''s helper'")), "Jon's helper");
+  assert.equal(frontmatterDescription(fm('description: >-')), null);
+  assert.equal(frontmatterDescription(fm('description: >-\n  ' + 'a'.repeat(400))).length, 300);
+});
+
 test('listAgents and listSkills read names and descriptions, tolerate missing dirs', async () => {
   const tmp = fsSync.mkdtempSync(pathMod.join(osMod.tmpdir(), 'dash-md-'));
   fsSync.mkdirSync(pathMod.join(tmp, 'agents'));
