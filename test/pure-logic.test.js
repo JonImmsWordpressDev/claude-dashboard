@@ -1745,7 +1745,7 @@ test('usageBreakdown is null for a session with no usage and has no subagents bl
 const fsSync = require('fs');
 const osMod = require('os');
 const pathMod = require('path');
-const { frontmatterDescription, listAgents, listSkills } = require('../lib/mdfiles');
+const { frontmatterDescription, frontmatterField, agentName, listAgents, listSkills } = require('../lib/mdfiles');
 
 test('frontmatterDescription reads the description line of YAML frontmatter', () => {
   assert.equal(frontmatterDescription('---\nname: x\ndescription: "Does a thing"\n---\nbody'), 'Does a thing');
@@ -1755,16 +1755,28 @@ test('frontmatterDescription reads the description line of YAML frontmatter', ()
   assert.equal(frontmatterDescription(''), null);
 });
 
+test('agentName prefers the frontmatter name over the filename', () => {
+  assert.equal(frontmatterField('---\nname: "reviewer"\ndescription: x\n---\n', 'name'), 'reviewer');
+  assert.equal(frontmatterField('---\nnickname: a\n---\n', 'name'), null);
+  assert.equal(frontmatterField('---\nname:\n---\n', 'name'), null);
+  assert.equal(frontmatterField('name: outside\n', 'name'), null);
+  assert.equal(frontmatterField('---\ndescription: x\n---\nname: in body\n', 'name'), null);
+  assert.equal(agentName('code-reviewer.md', '---\nname: reviewer\n---\nbody'), 'reviewer');
+  assert.equal(agentName('code-reviewer.md', '---\ndescription: no name\n---\n'), 'code-reviewer');
+  assert.equal(agentName('code-reviewer.md', null), 'code-reviewer');
+});
+
 test('listAgents and listSkills read names and descriptions, tolerate missing dirs', async () => {
   const tmp = fsSync.mkdtempSync(pathMod.join(osMod.tmpdir(), 'dash-md-'));
   fsSync.mkdirSync(pathMod.join(tmp, 'agents'));
   fsSync.writeFileSync(pathMod.join(tmp, 'agents', 'reviewer.md'), '---\ndescription: Reviews code\n---\n');
+  fsSync.writeFileSync(pathMod.join(tmp, 'agents', 'code-checker.md'), '---\nname: checker\ndescription: Checks\n---\n');
   fsSync.writeFileSync(pathMod.join(tmp, 'agents', 'notes.txt'), 'ignored');
   fsSync.mkdirSync(pathMod.join(tmp, 'skills', 'tdd'), { recursive: true });
   fsSync.writeFileSync(pathMod.join(tmp, 'skills', 'tdd', 'SKILL.md'), '---\ndescription: Red green\n---\n');
   fsSync.mkdirSync(pathMod.join(tmp, 'skills', 'empty'));
   const agents = await listAgents(pathMod.join(tmp, 'agents'));
-  assert.deepEqual(agents, [{ name: 'reviewer', description: 'Reviews code' }]);
+  assert.deepEqual(agents, [{ name: 'checker', description: 'Checks' }, { name: 'reviewer', description: 'Reviews code' }]);
   const skills = await listSkills(pathMod.join(tmp, 'skills'));
   assert.deepEqual(skills, [{ name: 'tdd', description: 'Red green' }]);
   assert.deepEqual(await listAgents(pathMod.join(tmp, 'nope')), []);
