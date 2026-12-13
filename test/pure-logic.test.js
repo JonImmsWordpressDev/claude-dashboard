@@ -490,6 +490,24 @@ test('weekHourHeat handles empty input', () => {
   assert.equal(heat.flat().reduce((a, b) => a + b, 0), 0);
 });
 
+// --- History line splitting ---
+const { completeLines } = require('../lib/history');
+
+test('completeLines leaves a line cut inside a multi-byte character for the next poll', () => {
+  const full = Buffer.from('{"display":"old"}\n{"display":"Fix the café menu"}\n');
+  const cut = full.indexOf(Buffer.from('é')) + 1;
+  const first = completeLines(full.subarray(0, cut));
+  assert.deepEqual(first.lines, ['{"display":"old"}']);
+  assert.equal(first.consumed, '{"display":"old"}\n'.length);
+  const second = completeLines(full.subarray(first.consumed));
+  assert.deepEqual(second.lines, ['{"display":"Fix the café menu"}']);
+  assert.equal(first.consumed + second.consumed, full.length);
+});
+
+test('completeLines reads nothing until a line ends', () => {
+  assert.deepEqual(completeLines(Buffer.from('{"display":"caf')), { lines: [], consumed: 0 });
+});
+
 // --- Search query filters ---
 const { parseSearchQuery } = require('../lib/search');
 
