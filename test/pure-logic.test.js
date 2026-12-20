@@ -540,6 +540,12 @@ test('parseSearchQuery ignores malformed since: values', () => {
   const p = parseSearchQuery('since:soon deploy');
   assert.equal(p.since, null);
   assert.equal(p.text, 'deploy');
+  for (const v of ['2026-02-30', '2026-13-01', '2026-12-45', '2026-00-10', '2026-12-00']) {
+    const q = parseSearchQuery(`since:${v} deploy`);
+    assert.equal(q.since, null, v);
+    assert.equal(q.text, 'deploy', v);
+  }
+  assert.equal(parseSearchQuery('since:2028-02-29').since, new Date(2028, 1, 29).getTime());
 });
 
 // --- Per-project notification mute ---
