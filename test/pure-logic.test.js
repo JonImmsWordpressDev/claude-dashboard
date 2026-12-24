@@ -4,7 +4,7 @@ const assert = require('node:assert');
 
 const { canonicalize, worktreeRoot, encodeProjectDir } = require('../lib/paths');
 const { titleCase, displayBase } = require('../lib/names');
-const { parsePorcelainV2, findGitDir, parentDir } = require('../lib/gitstatus');
+const { parsePorcelainV2, statusArgs, findGitDir, parentDir } = require('../lib/gitstatus');
 const { activityBuckets } = require('../lib/history');
 
 test('canonicalize strips trailing slash', () => {
@@ -73,6 +73,10 @@ test('parsePorcelainV2 extracts branch, ahead/behind, dirty, untracked', () => {
   assert.equal(out.behind, 1);
   assert.equal(out.dirty, 2);
   assert.equal(out.untracked, 2);
+});
+
+test('statusArgs runs status without optional locks, so polling never takes index.lock', () => {
+  assert.deepEqual(statusArgs('/a b/repo'), ['--no-optional-locks', '-C', '/a b/repo', 'status', '--porcelain=v2', '--branch']);
 });
 
 test('parsePorcelainV2 handles no upstream (ahead/behind null)', () => {
