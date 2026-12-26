@@ -697,6 +697,35 @@ test('parseGitLog splits records and attaches shortstat', () => {
   assert.equal(commits[1].stat, null);
 });
 
+test('claudeWorktreeHeads lists the HEADs of the repo\'s .claude/worktrees checkouts only', () => {
+  const { claudeWorktreeHeads } = require('../lib/gitlog');
+  const porcelain = [
+    'worktree /Users/jon/My Repo', 'HEAD 1111111111111111111111111111111111111111', 'branch refs/heads/main', '',
+    'worktree /Users/jon/My Repo/.claude/worktrees/feat', 'HEAD 2222222222222222222222222222222222222222', 'branch refs/heads/feat', '',
+    'worktree /Users/jon/My Repo/.claude/worktrees/detached', 'HEAD 3333333333333333333333333333333333333333', 'detached', '',
+    'worktree /Users/jon/My Repo/.claude/worktrees/unborn', 'HEAD 0000000000000000000000000000000000000000', 'branch refs/heads/new', '',
+    'worktree /Users/jon/elsewhere', 'HEAD 4444444444444444444444444444444444444444', 'branch refs/heads/other', '',
+    'worktree /Users/jon/My Repo/.claude/worktrees/same', 'HEAD 2222222222222222222222222222222222222222', 'detached', '',
+  ].join('\n');
+  assert.deepEqual(claudeWorktreeHeads(porcelain), [
+    '2222222222222222222222222222222222222222',
+    '3333333333333333333333333333333333333333',
+  ]);
+  assert.deepEqual(claudeWorktreeHeads('worktree /r\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n'), []);
+  assert.deepEqual(claudeWorktreeHeads(''), []);
+  // Windows paths and CRLF output
+  const win = 'worktree C:/Code/repo\r\nHEAD aaaaaaa\r\n\r\nworktree C:/Code/repo/.claude/worktrees/x\r\nHEAD bbbbbbb\r\n';
+  assert.deepEqual(claudeWorktreeHeads(win), ['bbbbbbb']);
+});
+
+test('logArgs walks HEAD plus each worktree head', () => {
+  const { logArgs } = require('../lib/gitlog');
+  const a = logArgs('/r', 30, ['abc1234']);
+  assert.deepEqual(a.slice(0, 3), ['-C', '/r', 'log']);
+  assert.deepEqual(a.slice(-4), ['-n', '30', 'HEAD', 'abc1234']);
+  assert.deepEqual(logArgs('/r', 5).slice(-3), ['-n', '5', 'HEAD']);
+});
+
 test('linkCommitsToSessions matches a commit inside a session activity window', () => {
   const commits = [{ sha: 'aaa111', ts: 1000000, claude: true }, { sha: 'bbb222', ts: 5000000, claude: true }];
   const sessions = [{ sessionId: 's1', title: 'Build the thing', startedAt: 900000, lastActivityAt: 1200000 }];
