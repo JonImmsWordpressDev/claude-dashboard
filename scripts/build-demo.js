@@ -47,6 +47,8 @@ ${demoSource}
         demo: true, notifications: true, usageApi: false, weeklyBudget: 200, idleNagMinutes: 60,
         terminals: [], resolvedTerminal: { id: 'terminal', label: 'Terminal' }, claudeApp: false,
         names: {}, ignores: [], themes: THEMES, version: VERSION, errors: [], pricingSource: null, unpricedModels: [],
+        duetFeed: { repo: 'you/duet-feed', path: 'feed.json', ref: 'main' }, duetNotify: true,
+        duet: { configured: true, repo: 'you/duet-feed', lastOkAt: Date.now(), error: null, gh: true },
       };
       default: return { ok: false, demo: true, error: NOPE };
     }
