@@ -1148,6 +1148,16 @@
   .bt-list { display: flex; flex-direction: column; }
   .bt-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
   .bt-list > div:last-child { border-bottom: 0; }
+  .bt-duet-warn { color: var(--warn) !important; }
+  .bt-duet-stale .bt-duet { opacity: 0.55; }
+  .bt-duet > div { align-items: center; }
+  .bt-duet .bt-duet-main { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+  .bt-duet .bt-duet-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bt-duet > div.waiting .bt-duet-title { color: var(--ink); font-weight: 600; }
+  .bt-duet .bt-duet-q { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bt-duet .flap { flex: none; }
+  .bt-duet-done { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 10px; color: var(--muted); font-size: 12.5px; }
+  .bt-duet-err { padding-top: 8px; color: var(--warn); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bt-list .bt-name { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .bt-list .bt-name:hover { color: var(--accent); }
   .bt-list .bt-ahead { color: var(--warn); font-weight: 700; font-family: var(--mono-font); }
@@ -1774,7 +1784,36 @@ function bentoSpend(state) {
 }
 
 function bentoEventClass(kind) {
-  return kind === 'needs you' || kind === 'still waiting' ? 'need' : kind === 'stuck' ? 'stuck' : '';
+  return kind === 'needs you' || kind === 'still waiting' || kind === 'duet' ? 'need' : kind === 'stuck' ? 'stuck' : '';
+}
+
+// ---------- Claude Duet tile: cloud tasks from the opt-in feed (lib/duet.js) ----------
+const DUET_FLAP = { ready_for_you: ['st-waiting', 'needs you'], working: ['st-busy', 'working'], stopped: ['', 'stopped'] };
+
+function duetTile(state) {
+  const d = state.duet;
+  if (!d) return '';
+  const open = d.tasks.filter((t) => DUET_FLAP[t.state]).slice(0, 6);
+  const fresh = d.stale
+    ? ` <span class="n bt-duet-warn" title="The Duet feed should have refreshed by now">stale, ${esc(relTime(d.generatedAt))}</span>`
+    : ` <span class="n" title="When Claude Duet last wrote the feed">${esc(relTime(d.generatedAt))}</span>`;
+  const rows = open.map((t) => {
+    const [cls, label] = DUET_FLAP[t.state];
+    const q = t.needs && t.needs.question ? `<span class="bt-duet-q" title="${esc(t.needs.question)}">${esc(t.needs.question)}</span>` : '';
+    return `<div class="${t.state === 'ready_for_you' ? 'waiting' : ''}">
+      <span class="bt-duet-main"><span class="bt-duet-title" title="${esc(t.title)}">${esc(t.title)}</span>${q}</span>
+      <span class="flap st ${cls}">${label}</span>
+    </div>`;
+  }).join('');
+  const done = d.results.length
+    ? `<div class="bt-duet-done">${d.results.slice(0, 3).map((r) => `<span title="${esc(r.summary)}">✓ ${esc(r.title)}</span>`).join('')}</div>`
+    : '';
+  const err = d.error ? `<div class="bt-duet-err" title="${esc(d.error)}">Couldn't refresh: ${esc(d.error)}</div>` : '';
+  return `<section class="bt-tile bt-span2${d.stale ? ' bt-duet-stale' : ''}" aria-label="Claude Duet">
+    <h2>Claude Duet${d.needsYou ? ` <span class="n bt-duet-warn">${d.needsYou} need${d.needsYou === 1 ? 's' : ''} you</span>` : ''}${fresh}</h2>
+    ${rows ? `<div class="bt-list bt-duet">${rows}</div>` : '<div class="bt-empty">Nothing open in Duet.</div>'}
+    ${done}${err}
+  </section>`;
 }
 
 function renderBento(state) {
@@ -1807,7 +1846,7 @@ function renderBento(state) {
       : '<div class="bt-empty">Nothing yet. Waiting, stuck and budget events show up here.</div>'}
   </section>`;
   patch($('#bento'),
-    liveTile +
+    liveTile + duetTile(state) +
     bentoLimit('Session limit', q.utilization, q.resetsAt, state.forecast && state.forecast.session, ['var(--warn)', 'var(--bt-pink)', 'bt-g1']) +
     bentoLimit('Week', q.weeklyUtilization, q.weeklyResetsAt, state.forecast && state.forecast.week, ['var(--bt-blue)', 'var(--accent)', 'bt-g2']) +
     bentoSpend(state) + unpushedTile + topTile + awayTile);
@@ -1904,7 +1943,10 @@ function render(state) {
     : 'Settings';
 
   const waiting = live.filter((s) => s.status === 'waiting').length;
-  document.title = waiting ? `(${waiting} waiting) Claude Mission Control`
+  const duetAsks = state.duet ? state.duet.needsYou : 0;
+  const duetPart = duetAsks ? `${duetAsks} Duet` : '';
+  document.title = waiting ? `(${[`${waiting} waiting`, duetPart].filter(Boolean).join(', ')}) Claude Mission Control`
+    : duetPart ? `(${duetPart}) Claude Mission Control`
     : live.length ? `(${live.length} running) Claude Mission Control`
     : 'Claude Mission Control';
 }
@@ -3174,6 +3216,67 @@ function wirePhoneView(r) {
   });
 }
 
+// Settings → Claude Duet feed: the opt-in read of Duet's snapshot (lib/duet.js).
+const DUET_REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+
+function duetFeedRows(c) {
+  const f = c.duetFeed || null;
+  const d = c.duet || {};
+  const status = !f ? ''
+    : d.gh === false ? '<span style="color:var(--warn)">gh not found. Install it with brew install gh, then gh auth login.</span>'
+    : d.error ? `<span style="color:var(--warn)">${esc(d.error)}</span>`
+    : d.lastOkAt ? `read ${esc(relTime(d.lastOkAt))}`
+    : 'waiting for the first read';
+  return `
+      <div class="set-row">
+        <span class="set-label">Claude Duet feed<span class="set-sub">shows your Duet tasks on the board; read-only, fetched with your gh sign-in from a private repo; empty turns it off</span></span>
+        <input type="text" id="set-duet-repo" style="width:170px" value="${esc(f ? f.repo : '')}" placeholder="you/duet-feed" spellcheck="false" autocomplete="off">
+      </div>
+      ${f ? `
+      <div class="set-row">
+        <span class="set-label">Feed file and branch<span class="set-sub">status: ${status}</span></span>
+        <input type="text" id="set-duet-path" style="width:110px" value="${esc(f.path)}" placeholder="feed.json" spellcheck="false">
+        <input type="text" id="set-duet-ref" style="width:70px" value="${esc(f.ref)}" placeholder="main" spellcheck="false">
+        <button class="copy" id="set-duet-check">check now</button>
+      </div>` : ''}`;
+}
+
+function wireDuetFeed() {
+  const repo = $('#set-duet-repo');
+  if (!repo) return;
+  const save = async () => {
+    const r = repo.value.trim();
+    if (!r) {
+      await saveSetting('/api/config', { duetFeed: null }, 'Claude Duet feed off');
+      return openSettings();
+    }
+    if (!DUET_REPO_RE.test(r)) { toast('Use owner/repo, like you/duet-feed'); return; }
+    const feed = { repo: r };
+    const p = $('#set-duet-path'), ref = $('#set-duet-ref');
+    if (p && p.value.trim()) feed.path = p.value.trim();
+    if (ref && ref.value.trim()) feed.ref = ref.value.trim();
+    await saveSetting('/api/config', { duetFeed: feed }, `Claude Duet feed: ${r}`);
+    openSettings();
+  };
+  repo.addEventListener('change', save);
+  for (const id of ['#set-duet-path', '#set-duet-ref']) {
+    const el = $(id);
+    if (el) el.addEventListener('change', save);
+  }
+  const check = $('#set-duet-check');
+  if (check) check.addEventListener('click', async () => {
+    check.disabled = true;
+    try {
+      const r = await fetch('/api/duet-refresh', { method: 'POST' });
+      const out = await r.json();
+      toast(!out.ok ? `Couldn't check: ${out.error}` : out.duet && out.duet.error ? `Duet feed: ${out.duet.error}` : 'Duet feed read');
+    } catch {
+      toast("Couldn't reach the server");
+    }
+    openSettings();
+  });
+}
+
 async function openSettings() {
   openDrawerShell('Settings', 'changes save instantly');
   try {
@@ -3205,10 +3308,11 @@ async function openSettings() {
           : '<span style="color:var(--faint);font-size:12px">not installed</span> <a href="https://claude.com/download" target="_blank" rel="noopener" class="copy" style="text-decoration:none">get it ⬈</a>'}
       </div>
       <div class="set-row">
-        <span class="set-label">Usage meters<span class="set-sub">fetches your own usage from Anthropic's API using your Claude Code sign-in (kept in memory) — the dashboard's only automatic network call</span></span>
+        <span class="set-label">Usage meters<span class="set-sub">fetches your own usage from Anthropic's API using your Claude Code sign-in (kept in memory); the dashboard's only automatic network call, apart from the Claude Duet feed if you set one</span></span>
         <input type="checkbox" id="set-usage" ${c.usageApi !== false ? 'checked' : ''}>
       </div>
       ${phoneViewRows(c.remote)}
+      ${duetFeedRows(c)}
       <div class="set-row">
         <span class="set-label">Theme<span class="set-sub">Departures board follows light/dark; Newsprint is always-light; the rest are always-dark</span></span>
         <select id="set-theme">
@@ -3312,6 +3416,7 @@ async function openSettings() {
     $('#set-usage').addEventListener('change', (e) =>
       saveSetting('/api/config', { usageApi: e.target.checked }, e.target.checked ? 'Usage meters on' : 'Usage meters off — header falls back to the statusline cache'));
     wirePhoneView(c.remote);
+    wireDuetFeed();
     $('#set-chats').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -4155,7 +4260,8 @@ function renderGuide() {
         <ul class="g-icons g-lamps">
           <li><span class="flap st st-waiting">needs you</span> Claude is waiting on you. What it's asking shows under the title.</li>
           <li><span class="flap st st-busy">busy</span> Claude is working.</li>
-        </ul></div>
+        </ul>
+        With a Claude Duet feed set in Settings, a Duet tile lists the Duet tasks that need you. It is read-only and refreshes about once a minute.</div>
       <div class="g-item"><b>Sessions</b>
         Click a session title to read its transcript, live if it's running. Hover a row to rename it, open it in your terminal, or copy its resume command.</div>
       <div class="g-item"><b>Find anything</b>
