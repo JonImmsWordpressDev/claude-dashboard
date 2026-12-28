@@ -3226,7 +3226,7 @@ test('endOfDaySummary: singular session, no cost, long lists truncated', () => {
 });
 
 // ---------- Claude Duet feed ----------
-const { validFeedConfig, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
+const { validFeedConfig, applyDuetPatch, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetStatus, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
 
 const DUET_FEED = {
   schema: 'mission-control.duet-feed',
@@ -3399,4 +3399,71 @@ test('newDuetAsks: never on first fetch, once per ask, again when the kind chang
   const nowInput = tasks.map((t) => (t.needs ? { ...t, needs: { kind: 'input', question: 'Which photo?' } } : t));
   assert.deepEqual(newDuetAsks(seen, nowInput).map((t) => t.id), ['t_3f9a2c']);
   assert.equal(askKey({ id: 't_1', needs: null }), 't_1:');
+});
+
+test('applyDuetPatch: sets a validated feed, null turns it off, bad input keeps the old one', () => {
+  const on = applyDuetPatch({ duetFeed: null, duetNotify: true }, { duetFeed: { repo: 'someone/duet-feed' } });
+  assert.deepEqual(on.duetFeed, { repo: 'someone/duet-feed', path: 'feed.json', ref: 'main' });
+  assert.deepEqual(applyDuetPatch({ ...on }, { duetFeed: { repo: 'a/b; rm -rf ~' } }).duetFeed, on.duetFeed);
+  assert.deepEqual(applyDuetPatch({ ...on }, { duetFeed: 'someone/other' }).duetFeed, on.duetFeed);
+  assert.equal(applyDuetPatch({ ...on }, { duetFeed: null }).duetFeed, null);
+  assert.equal(applyDuetPatch({ ...on }, { duetNotify: false }).duetNotify, false);
+  assert.equal(applyDuetPatch({ ...on }, { duetNotify: 'no' }).duetNotify, true);
+  assert.deepEqual(applyDuetPatch({ ...on }, { theme: 'bento' }), on);
+  assert.deepEqual(applyDuetPatch({ ...on }, null), on);
+});
+
+test('duetStatus: configured, last answer, error and whether gh was found', () => {
+  assert.deepEqual(duetStatus(null, null, null), { configured: false, repo: null, lastOkAt: null, error: null, gh: false });
+  assert.deepEqual(
+    duetStatus({ repo: 'someone/duet-feed' }, { feed: {}, lastOkAt: 5, error: 'gh is not signed in. Run gh auth login.' }, '/opt/homebrew/bin/gh'),
+    { configured: true, repo: 'someone/duet-feed', lastOkAt: 5, error: 'gh is not signed in. Run gh auth login.', gh: true },
+  );
+  assert.equal(duetStatus({ repo: 'not a repo' }, null, '/usr/local/bin/gh').configured, false);
+});
+
+// A fetch for the old feed config must not answer a save that changed it.
+function duetCollector(feeds) {
+  const { Collector } = require('../lib/collector');
+  const c = new Collector();
+  const state = { cfg: { repo: 'someone/feed-a' }, calls: [], pending: [] };
+  c.duetConfig = () => state.cfg;
+  c.duetFetch = (cfg) => {
+    state.calls.push(cfg.repo);
+    return new Promise((resolve) => state.pending.push(() => resolve({ kind: 'ok', etag: '"e"', feed: feeds[cfg.repo] })));
+  };
+  const settle = async () => { while (state.pending.length) { state.pending.shift()(); await new Promise((r) => setImmediate(r)); } };
+  return { c, state, settle };
+}
+
+test('Collector.refreshDuet: a feed changed mid-fetch is fetched again, the stale answer dropped', async () => {
+  const feeds = { 'someone/feed-a': { tag: 'A' }, 'someone/feed-b': { tag: 'B' } };
+  const { c, state, settle } = duetCollector(feeds);
+  const first = c.refreshDuet();
+  state.cfg = { repo: 'someone/feed-b' };
+  const save = c.refreshDuet();
+  assert.equal(save, first); // still one fetch at a time
+  await settle();
+  await save;
+  assert.deepEqual(state.calls, ['someone/feed-a', 'someone/feed-b']);
+  assert.equal(c.raw.duet.feed.tag, 'B');
+});
+
+test('Collector.refreshDuet: clearing the feed mid-fetch leaves nothing behind', async () => {
+  const { c, state, settle } = duetCollector({ 'someone/feed-a': { tag: 'A' } });
+  const first = c.refreshDuet();
+  state.cfg = null;
+  await settle();
+  await first;
+  assert.deepEqual(state.calls, ['someone/feed-a']);
+  assert.equal(c.raw.duet, null);
+  assert.equal(c.duetEtag, null);
+});
+
+test('Collector.refreshDuet: no feed configured means no fetch at all', async () => {
+  const { c, state } = duetCollector({});
+  state.cfg = null;
+  await c.refreshDuet();
+  assert.deepEqual(state.calls, []);
+  assert.equal(c.raw.duet, null);
 });
