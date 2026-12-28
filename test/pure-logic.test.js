@@ -3224,3 +3224,179 @@ test('endOfDaySummary: singular session, no cost, long lists truncated', () => {
   assert.equal(m.body, '1 session today. Still needs you: a, b, c and 2 more.');
   assert.ok(!m.body.includes(String.fromCharCode(0x2014)));
 });
+
+// ---------- Claude Duet feed ----------
+const { validFeedConfig, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
+
+const DUET_FEED = {
+  schema: 'mission-control.duet-feed',
+  version: 1,
+  generatedAt: '2026-10-28T15:00:00Z',
+  expectedNextAt: '2026-10-28T18:00:00Z',
+  source: { app: 'Claude Duet', writer: 'routine' },
+  counts: { needsYou: 1, working: 1, stopped: 0, open: 2 },
+  tasks: [
+    { id: 't_81bd07', title: 'Site indexing diagnosis', state: 'working', needs: null, channel: 'Main', priority: 'high', due: null, updatedAt: '2026-10-28T14:40:00Z' },
+    { id: 't_3f9a2c', title: 'Profile draft', state: 'ready_for_you', needs: { kind: 'review', question: 'Ready to publish the profile as drafted?' }, channel: 'Main', priority: 'medium', due: '2026-11-05', updatedAt: '2026-10-28T14:52:00Z' },
+  ],
+  results: [{ taskId: 't_5c11e4', title: 'Meetup brief', summary: 'Brief is drafted and waiting on your read.', at: '2026-10-28T13:10:00Z' }],
+};
+
+test('validFeedConfig: owner/repo alone gets the default path and branch', () => {
+  assert.deepEqual(validFeedConfig({ repo: 'someone/duet-feed' }), { repo: 'someone/duet-feed', path: 'feed.json', ref: 'main' });
+  assert.deepEqual(validFeedConfig({ repo: 'a-b/c.d_e', path: 'out/feed.json', ref: 'release/1' }), { repo: 'a-b/c.d_e', path: 'out/feed.json', ref: 'release/1' });
+  assert.equal(validFeedConfig(null), null);
+  assert.equal(validFeedConfig('someone/duet-feed'), null);
+});
+
+test('validFeedConfig: rejects shell, traversal and non-json paths', () => {
+  for (const bad of [
+    { repo: 'a/b; rm -rf ~' },
+    { repo: 'a/b c' },
+    { repo: 'nobody' },
+    { repo: 'a/b', path: '../secrets.json' },
+    { repo: 'a/b', path: '/etc/feed.json' },
+    { repo: 'a/b', path: 'feed.js' },
+    { repo: 'a/b', ref: 'main..x' },
+    { repo: 'a/b', ref: '--upload-pack=x' },
+    { repo: 'a/b', ref: 'main?x=1' },
+  ]) assert.equal(validFeedConfig(bad), null, JSON.stringify(bad));
+});
+
+test('parseDuetFeed: the spec example parses and unknown fields are dropped', () => {
+  const r = parseDuetFeed(JSON.stringify({ ...DUET_FEED, extra: { anything: true } }));
+  assert.equal(r.ok, true);
+  assert.equal(r.feed.generatedAt, Date.parse('2026-10-28T15:00:00Z'));
+  assert.equal(r.feed.expectedNextAt, Date.parse('2026-10-28T18:00:00Z'));
+  assert.equal(r.feed.tasks.length, 2);
+  assert.deepEqual(r.feed.tasks[1], {
+    id: 't_3f9a2c', title: 'Profile draft', state: 'ready_for_you',
+    needs: { kind: 'review', question: 'Ready to publish the profile as drafted?' },
+    channel: 'Main', priority: 'medium', due: '2026-11-05', updatedAt: Date.parse('2026-10-28T14:52:00Z'),
+  });
+  assert.deepEqual(r.feed.results, [{ taskId: 't_5c11e4', title: 'Meetup brief', summary: 'Brief is drafted and waiting on your read.', at: Date.parse('2026-10-28T13:10:00Z') }]);
+  assert.equal('extra' in r.feed, false);
+  assert.equal('counts' in r.feed, false);
+});
+
+test('parseDuetFeed: version gate and envelope checks', () => {
+  const v2 = parseDuetFeed(JSON.stringify({ ...DUET_FEED, version: 2 }));
+  assert.deepEqual(v2, { ok: false, error: 'feed version 2 needs a newer dashboard' });
+  assert.equal(parseDuetFeed(JSON.stringify({ ...DUET_FEED, version: '1' })).ok, false);
+  assert.equal(parseDuetFeed(JSON.stringify({ ...DUET_FEED, schema: 'something-else' })).error, 'not a Mission Control Duet feed');
+  assert.equal(parseDuetFeed(JSON.stringify({ ...DUET_FEED, generatedAt: 'yesterday' })).error, 'feed has no generatedAt');
+  assert.equal(parseDuetFeed('{not json').error, 'feed is not valid JSON');
+  assert.equal(parseDuetFeed('').ok, false);
+  assert.equal(parseDuetFeed(undefined).ok, false);
+  assert.equal(parseDuetFeed('null').ok, false);
+  assert.equal(DUET_SCHEMA, 'mission-control.duet-feed');
+});
+
+test('parseDuetFeed: drops bad tasks, clamps strings, caps counts and size', () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: `t_${i}`, title: `Task ${i}`, state: 'working' }));
+  const r = parseDuetFeed(JSON.stringify({
+    ...DUET_FEED,
+    tasks: [
+      { id: 'x1', title: 'Resolved one', state: 'resolved' },
+      { id: '   ', title: 'No id', state: 'working' },
+      { id: 'x2', title: '', state: 'working' },
+      { id: 'x3', title: 'T'.repeat(300), state: 'stopped', needs: { kind: 'approve', question: 'q' }, priority: 'urgent', due: '28 Oct', channel: 'C'.repeat(90) },
+      { id: 'x4', title: '  spaced\n\ttitle  ', state: 'up_next', needs: { kind: 'input', question: 'Q'.repeat(400) } },
+      ...many,
+    ],
+    results: Array.from({ length: 15 }, (_, i) => ({ title: `Done ${i}`, summary: 'S'.repeat(500) })),
+  }));
+  assert.equal(r.ok, true);
+  assert.equal(r.feed.tasks.length, 50);
+  const [x3, x4] = r.feed.tasks;
+  assert.equal(x3.id, 'x3');
+  assert.equal(x3.title.length, 120);
+  assert.equal(x3.needs, null);
+  assert.equal(x3.priority, null);
+  assert.equal(x3.due, null);
+  assert.equal(x3.channel.length, 40);
+  assert.equal(x4.title, 'spaced title');
+  assert.equal(x4.needs.question.length, 200);
+  assert.equal(r.feed.results.length, 10);
+  assert.equal(r.feed.results[0].summary.length, 200);
+  assert.equal(r.feed.results[0].taskId, null);
+  const huge = JSON.stringify({ ...DUET_FEED, pad: 'x'.repeat(260 * 1024) });
+  assert.deepEqual(parseDuetFeed(huge), { ok: false, error: 'feed is empty or over 256 KB' });
+});
+
+test('splitHttp: 200 with body, 304 with none, CRLF and LF', () => {
+  const ok = splitHttp('HTTP/2.0 200 OK\r\nEtag: "abc"\r\nContent-Type: application/vnd.github.raw+json\r\n\r\n{"a":1}\n');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.etag, '"abc"');
+  assert.equal(ok.body, '{"a":1}\n');
+  const nm = splitHttp('HTTP/2.0 304 Not Modified\r\nEtag: W/"abc"\r\n\r\n');
+  assert.equal(nm.status, 304);
+  assert.equal(nm.headers.etag, 'W/"abc"');
+  assert.equal(nm.body, '');
+  const lf = splitHttp('HTTP/1.1 403 Forbidden\nContent-Length: 2\n\n{}');
+  assert.equal(lf.status, 403);
+  assert.equal(lf.body, '{}');
+  assert.equal(splitHttp('').status, null);
+  assert.equal(splitHttp(undefined).status, null);
+});
+
+test('ghArgs: endpoint from config only, If-None-Match only for a well-formed ETag', () => {
+  const cfg = { repo: 'someone/duet-feed', path: 'feed.json', ref: 'main' };
+  assert.deepEqual(ghArgs(cfg, null), ['api', 'repos/someone/duet-feed/contents/feed.json?ref=main', '--include', '-H', 'Accept: application/vnd.github.raw+json']);
+  assert.deepEqual(ghArgs(cfg, '"abc"').slice(-2), ['-H', 'If-None-Match: "abc"']);
+  assert.deepEqual(ghArgs(cfg, 'W/"abc"').slice(-2), ['-H', 'If-None-Match: W/"abc"']);
+  for (const bad of ['abc', '"a"\r\nX-Evil: 1', '', 42]) assert.equal(ghArgs(cfg, bad).length, 5, String(bad));
+  assert.equal(ghArgs({ ...cfg, ref: 'release/1' }, null)[1], 'repos/someone/duet-feed/contents/feed.json?ref=release%2F1');
+});
+
+test('interpretFetch: ok, not-modified, auth and missing-feed errors', () => {
+  const body = JSON.stringify(DUET_FEED);
+  const ok = interpretFetch(null, `HTTP/2.0 200 OK\r\nEtag: "v1"\r\n\r\n${body}`, '');
+  assert.equal(ok.kind, 'ok');
+  assert.equal(ok.etag, '"v1"');
+  assert.equal(ok.feed.tasks.length, 2);
+  // gh exits non-zero on a 304 but still prints the status line.
+  assert.deepEqual(interpretFetch(new Error('exit 1'), 'HTTP/2.0 304 Not Modified\r\n\r\n', 'gh: HTTP 304'), { kind: 'not-modified' });
+  assert.equal(interpretFetch(new Error('exit 1'), 'HTTP/2.0 404 Not Found\r\n\r\n{}', '').error, 'feed not found (repo, path or branch, or gh lacks access)');
+  assert.equal(interpretFetch(new Error('exit 1'), 'HTTP/2.0 401 Unauthorized\r\n\r\n{}', '').error, 'gh is not signed in. Run gh auth login.');
+  assert.equal(interpretFetch(new Error('spawn gh ETIMEDOUT'), '', '').error, 'spawn gh ETIMEDOUT');
+  assert.equal(interpretFetch(null, 'HTTP/2.0 200 OK\r\n\r\n{"schema":"nope"}', '').error, 'not a Mission Control Duet feed');
+  assert.equal(interpretFetch(null, `HTTP/2.0 200 OK\r\nEtag: bogus\r\n\r\n${body}`, '').etag, null);
+});
+
+test('duetView: needs-you first, then stopped, working, up next; stale after the expected run plus grace', () => {
+  const feed = parseDuetFeed(JSON.stringify({
+    ...DUET_FEED,
+    tasks: [
+      ...DUET_FEED.tasks,
+      { id: 't_up', title: 'Later', state: 'up_next', updatedAt: '2026-10-28T14:59:00Z' },
+      { id: 't_st', title: 'Blocked', state: 'stopped', updatedAt: '2026-10-28T10:00:00Z' },
+      { id: 't_r2', title: 'Older ask', state: 'ready_for_you', updatedAt: '2026-10-28T09:00:00Z' },
+    ],
+  })).feed;
+  const v = duetView({ feed, error: null }, Date.parse('2026-10-28T16:00:00Z'));
+  assert.deepEqual(v.tasks.map((t) => t.id), ['t_3f9a2c', 't_r2', 't_st', 't_81bd07', 't_up']);
+  assert.equal(v.needsYou, 2);
+  assert.equal(v.stale, false);
+  assert.equal(duetView({ feed }, Date.parse('2026-10-28T18:30:00Z')).stale, false);
+  assert.equal(duetView({ feed }, Date.parse('2026-10-28T18:31:00Z')).stale, true);
+  const noNext = { ...feed, expectedNextAt: null };
+  assert.equal(duetView({ feed: noNext }, Date.parse('2026-10-28T21:29:00Z')).stale, false);
+  assert.equal(duetView({ feed: noNext }, Date.parse('2026-10-28T21:31:00Z')).stale, true);
+  assert.equal(duetView({ feed, error: 'gh is not signed in. Run gh auth login.' }, 0).error, 'gh is not signed in. Run gh auth login.');
+  assert.equal(duetView(null, 0), null);
+  assert.equal(duetView({ feed: null, error: 'x' }, 0), null);
+});
+
+test('newDuetAsks: never on first fetch, once per ask, again when the kind changes', () => {
+  const tasks = parseDuetFeed(JSON.stringify(DUET_FEED)).feed.tasks;
+  assert.deepEqual(newDuetAsks(null, tasks), []);
+  assert.deepEqual(newDuetAsks(new Set(), tasks).map((t) => t.id), ['t_3f9a2c']);
+  const seen = new Set(tasks.filter((t) => t.state === 'ready_for_you').map(askKey));
+  assert.deepEqual(newDuetAsks(seen, tasks), []);
+  const reworded = tasks.map((t) => (t.needs ? { ...t, needs: { ...t.needs, question: 'Publish it?' } } : t));
+  assert.deepEqual(newDuetAsks(seen, reworded), []);
+  const nowInput = tasks.map((t) => (t.needs ? { ...t, needs: { kind: 'input', question: 'Which photo?' } } : t));
+  assert.deepEqual(newDuetAsks(seen, nowInput).map((t) => t.id), ['t_3f9a2c']);
+  assert.equal(askKey({ id: 't_1', needs: null }), 't_1:');
+});
