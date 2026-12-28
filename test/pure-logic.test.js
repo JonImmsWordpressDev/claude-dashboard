@@ -3226,7 +3226,7 @@ test('endOfDaySummary: singular session, no cost, long lists truncated', () => {
 });
 
 // ---------- Claude Duet feed ----------
-const { validFeedConfig, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
+const { validFeedConfig, applyDuetPatch, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetStatus, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
 
 const DUET_FEED = {
   schema: 'mission-control.duet-feed',
@@ -3399,4 +3399,25 @@ test('newDuetAsks: never on first fetch, once per ask, again when the kind chang
   const nowInput = tasks.map((t) => (t.needs ? { ...t, needs: { kind: 'input', question: 'Which photo?' } } : t));
   assert.deepEqual(newDuetAsks(seen, nowInput).map((t) => t.id), ['t_3f9a2c']);
   assert.equal(askKey({ id: 't_1', needs: null }), 't_1:');
+});
+
+test('applyDuetPatch: sets a validated feed, null turns it off, bad input keeps the old one', () => {
+  const on = applyDuetPatch({ duetFeed: null, duetNotify: true }, { duetFeed: { repo: 'someone/duet-feed' } });
+  assert.deepEqual(on.duetFeed, { repo: 'someone/duet-feed', path: 'feed.json', ref: 'main' });
+  assert.deepEqual(applyDuetPatch({ ...on }, { duetFeed: { repo: 'a/b; rm -rf ~' } }).duetFeed, on.duetFeed);
+  assert.deepEqual(applyDuetPatch({ ...on }, { duetFeed: 'someone/other' }).duetFeed, on.duetFeed);
+  assert.equal(applyDuetPatch({ ...on }, { duetFeed: null }).duetFeed, null);
+  assert.equal(applyDuetPatch({ ...on }, { duetNotify: false }).duetNotify, false);
+  assert.equal(applyDuetPatch({ ...on }, { duetNotify: 'no' }).duetNotify, true);
+  assert.deepEqual(applyDuetPatch({ ...on }, { theme: 'bento' }), on);
+  assert.deepEqual(applyDuetPatch({ ...on }, null), on);
+});
+
+test('duetStatus: configured, last answer, error and whether gh was found', () => {
+  assert.deepEqual(duetStatus(null, null, null), { configured: false, repo: null, lastOkAt: null, error: null, gh: false });
+  assert.deepEqual(
+    duetStatus({ repo: 'someone/duet-feed' }, { feed: {}, lastOkAt: 5, error: 'gh is not signed in. Run gh auth login.' }, '/opt/homebrew/bin/gh'),
+    { configured: true, repo: 'someone/duet-feed', lastOkAt: 5, error: 'gh is not signed in. Run gh auth login.', gh: true },
+  );
+  assert.equal(duetStatus({ repo: 'not a repo' }, null, '/usr/local/bin/gh').configured, false);
 });

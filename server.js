@@ -317,7 +317,22 @@ const server = http.createServer((req, res) => {
       pricingSource: cfg.readPricing().source,
       unpricedModels: collector.unpricedModels(),
       remote: remote.status(cfg.readConfig()),
+      duet: collector.duetStatus(),
     });
+    return;
+  }
+
+  // Settings "Check now" for the Claude Duet feed. No body, no client input:
+  // the feed location comes from config.json, validated in lib/duet.js.
+  if (url === '/api/duet-refresh' && req.method === 'POST') {
+    if (!sameOrigin(req)) return json(res, 403, { ok: false, error: 'forbidden' });
+    collector
+      .refreshDuet()
+      .then(() => {
+        collector.assemble();
+        json(res, 200, { ok: true, duet: collector.duetStatus() });
+      })
+      .catch((e) => json(res, 500, { ok: false, error: String(e.message).slice(0, 200) }));
     return;
   }
 
@@ -351,6 +366,8 @@ const server = http.createServer((req, res) => {
             cfg.setProjectMuted(known, payload.muted !== false);
           } else {
             remote.apply(cfg.updateConfig(payload));
+            // A new or cleared Duet feed shows (or hides) now, not on the next tick.
+            if ('duetFeed' in payload) collector.refreshDuet().then(() => collector.assemble()).catch(() => {});
           }
         } else if (url === '/api/names') {
           const known = collector
