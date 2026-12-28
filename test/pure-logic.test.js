@@ -3421,3 +3421,49 @@ test('duetStatus: configured, last answer, error and whether gh was found', () =
   );
   assert.equal(duetStatus({ repo: 'not a repo' }, null, '/usr/local/bin/gh').configured, false);
 });
+
+// A fetch for the old feed config must not answer a save that changed it.
+function duetCollector(feeds) {
+  const { Collector } = require('../lib/collector');
+  const c = new Collector();
+  const state = { cfg: { repo: 'someone/feed-a' }, calls: [], pending: [] };
+  c.duetConfig = () => state.cfg;
+  c.duetFetch = (cfg) => {
+    state.calls.push(cfg.repo);
+    return new Promise((resolve) => state.pending.push(() => resolve({ kind: 'ok', etag: '"e"', feed: feeds[cfg.repo] })));
+  };
+  const settle = async () => { while (state.pending.length) { state.pending.shift()(); await new Promise((r) => setImmediate(r)); } };
+  return { c, state, settle };
+}
+
+test('Collector.refreshDuet: a feed changed mid-fetch is fetched again, the stale answer dropped', async () => {
+  const feeds = { 'someone/feed-a': { tag: 'A' }, 'someone/feed-b': { tag: 'B' } };
+  const { c, state, settle } = duetCollector(feeds);
+  const first = c.refreshDuet();
+  state.cfg = { repo: 'someone/feed-b' };
+  const save = c.refreshDuet();
+  assert.equal(save, first); // still one fetch at a time
+  await settle();
+  await save;
+  assert.deepEqual(state.calls, ['someone/feed-a', 'someone/feed-b']);
+  assert.equal(c.raw.duet.feed.tag, 'B');
+});
+
+test('Collector.refreshDuet: clearing the feed mid-fetch leaves nothing behind', async () => {
+  const { c, state, settle } = duetCollector({ 'someone/feed-a': { tag: 'A' } });
+  const first = c.refreshDuet();
+  state.cfg = null;
+  await settle();
+  await first;
+  assert.deepEqual(state.calls, ['someone/feed-a']);
+  assert.equal(c.raw.duet, null);
+  assert.equal(c.duetEtag, null);
+});
+
+test('Collector.refreshDuet: no feed configured means no fetch at all', async () => {
+  const { c, state } = duetCollector({});
+  state.cfg = null;
+  await c.refreshDuet();
+  assert.deepEqual(state.calls, []);
+  assert.equal(c.raw.duet, null);
+});
