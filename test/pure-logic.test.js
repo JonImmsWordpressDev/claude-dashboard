@@ -3226,7 +3226,7 @@ test('endOfDaySummary: singular session, no cost, long lists truncated', () => {
 });
 
 // ---------- Claude Duet feed ----------
-const { validFeedConfig, applyDuetPatch, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetStatus, duetView, askKey, newDuetAsks, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
+const { validFeedConfig, applyDuetPatch, parseDuetFeed, ghArgs, splitHttp, interpretFetch, duetStatus, duetView, askKey, newDuetAsks, duetAskLine, duetToast, SCHEMA: DUET_SCHEMA } = require('../lib/duet');
 
 const DUET_FEED = {
   schema: 'mission-control.duet-feed',
@@ -3466,4 +3466,90 @@ test('Collector.refreshDuet: no feed configured means no fetch at all', async ()
   await c.refreshDuet();
   assert.deepEqual(state.calls, []);
   assert.equal(c.raw.duet, null);
+});
+
+test('duetToast: one ask names its question, a batch makes one toast', () => {
+  const ask = (id, title, question) => ({ id, title, state: 'ready_for_you', needs: question ? { kind: 'review', question } : null });
+  assert.equal(duetToast([]), null);
+  assert.deepEqual(duetToast([ask('a', 'Profile draft', 'Publish it?')]), { title: 'Duet needs you', body: 'Profile draft: Publish it?' });
+  assert.equal(duetAskLine(ask('b', 'No question', null)), 'No question');
+  const five = ['A', 'B', 'C', 'D', 'E'].map((t) => ask(t, t, 'q'));
+  assert.deepEqual(duetToast(five), { title: 'Duet needs you (5)', body: 'A, B, C and 2 more' });
+  assert.ok(!JSON.stringify(duetToast(five)).includes(String.fromCharCode(0x2014)));
+});
+
+test('endOfDaySummary: adds Duet asks, and a day with only Duet asks still reports', () => {
+  const m = endOfDaySummary({ sessions: 2, cost: 0, duet: 1 });
+  assert.equal(m.body, '2 sessions today. Claude Duet: 1 needs you.');
+  assert.equal(endOfDaySummary({ sessions: 0, duet: 3 }).body, '0 sessions today. Claude Duet: 3 need you.');
+  assert.equal(endOfDaySummary({ sessions: 0, duet: 0 }), null);
+});
+
+test('mobileState: Duet sends asks only, never task ids, channels, due dates or results', () => {
+  const duet = duetView({ feed: parseDuetFeed(JSON.stringify({
+    ...DUET_FEED,
+    tasks: [
+      { id: 'secret-task-id', title: 'Profile draft', state: 'ready_for_you', needs: { kind: 'input', question: 'Which photo?' }, channel: 'Private channel name', due: '2026-11-05' },
+      { id: 'other-id', title: 'Working one', state: 'working', channel: 'Private channel name' },
+    ],
+    results: [{ taskId: 'result-task-id', title: 'Finished secret result', summary: 'Secret summary text' }],
+  })).feed }, Date.parse('2026-10-28T16:00:00Z'));
+  const out = mobileState({ liveSessions: [], duet });
+  assert.deepEqual(out.duet.asks, [{ title: 'Profile draft', kind: 'input', question: 'Which photo?' }]);
+  assert.equal(out.duet.needsYou, 1);
+  assert.equal(out.duet.stale, false);
+  const text = JSON.stringify(out);
+  for (const leak of ['secret-task-id', 'other-id', 'result-task-id', 'Private channel name', '2026-11-05', 'Finished secret result', 'Secret summary text', 'Working one']) {
+    assert.equal(text.includes(leak), false, leak);
+  }
+  assert.equal(mobileState({ liveSessions: [] }).duet, null);
+});
+
+// Toasts for Duet asks: nothing on the first read after a restart or a feed
+// switch, one toast per fetch for asks that are new since the last read.
+function duetNotifyCollector() {
+  const { Collector } = require('../lib/collector');
+  const c = new Collector();
+  const state = { cfg: { repo: 'someone/feed-a' }, feeds: {}, toasts: [] };
+  c.duetConfig = () => state.cfg;
+  c.duetFetch = async (cfg) => ({ kind: 'ok', etag: null, feed: state.feeds[cfg.repo] });
+  c.duetSend = (msg) => state.toasts.push(msg);
+  const feed = (...asks) => ({ generatedAt: 1, expectedNextAt: null, results: [],
+    tasks: asks.map(([id, kind]) => ({ id, title: `Task ${id}`, state: 'ready_for_you', needs: { kind, question: `Q ${id}?` } })) });
+  return { c, state, feed };
+}
+
+test('Collector.notifyDuet: a restart replays nothing; a new ask toasts once', async () => {
+  const { c, state, feed } = duetNotifyCollector();
+  state.feeds['someone/feed-a'] = feed(['t1', 'review'], ['t2', 'input']);
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 0);
+  assert.equal(c.events.filter((e) => e.kind === 'duet').length, 0);
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 0);
+  state.feeds['someone/feed-a'] = feed(['t1', 'review'], ['t2', 'input'], ['t3', 'review']);
+  await c.refreshDuet();
+  assert.deepEqual(state.toasts.map((t) => t.body), ['Task t3: Q t3?']);
+  assert.deepEqual(c.events.filter((e) => e.kind === 'duet').map((e) => e.body), ['Task t3: Q t3?']);
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 1);
+  state.feeds['someone/feed-a'] = feed(['t1', 'input'], ['t2', 'input'], ['t3', 'review']);
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 2); // t1 changed from review to input: a new ask
+});
+
+test('Collector.notifyDuet: switching or clearing the feed never toasts its backlog', async () => {
+  const { c, state, feed } = duetNotifyCollector();
+  state.feeds['someone/feed-a'] = feed(['a1', 'review']);
+  state.feeds['someone/feed-b'] = feed(['b1', 'review'], ['b2', 'input'], ['b3', 'review']);
+  await c.refreshDuet();
+  state.cfg = { repo: 'someone/feed-b' };
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 0);
+  state.cfg = null;
+  await c.refreshDuet();
+  state.cfg = { repo: 'someone/feed-a' };
+  await c.refreshDuet();
+  assert.equal(state.toasts.length, 0);
+  assert.equal(c.events.filter((e) => e.kind === 'duet').length, 0);
 });
