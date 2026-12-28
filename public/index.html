@@ -3238,6 +3238,10 @@ function duetFeedRows(c) {
         <input type="text" id="set-duet-path" style="width:110px" value="${esc(f.path)}" placeholder="feed.json" spellcheck="false">
         <input type="text" id="set-duet-ref" style="width:70px" value="${esc(f.ref)}" placeholder="main" spellcheck="false">
         <button class="copy" id="set-duet-check">check now</button>
+      </div>
+      <div class="set-row">
+        <span class="set-label">Notify on new Duet asks<span class="set-sub">one notification when Duet puts something in Ready for you; the catch-up feed lists them either way</span></span>
+        <input type="checkbox" id="set-duet-notify" ${c.duetNotify !== false ? 'checked' : ''}>
       </div>` : ''}`;
 }
 
@@ -3263,6 +3267,10 @@ function wireDuetFeed() {
     const el = $(id);
     if (el) el.addEventListener('change', save);
   }
+  const notify = $('#set-duet-notify');
+  if (notify) notify.addEventListener('change', (e) => {
+    saveSetting('/api/config', { duetNotify: e.target.checked }, e.target.checked ? 'Duet notifications on' : 'Duet notifications off');
+  });
   const check = $('#set-duet-check');
   if (check) check.addEventListener('click', async () => {
     check.disabled = true;

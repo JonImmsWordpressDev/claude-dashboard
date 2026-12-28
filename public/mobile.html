@@ -124,12 +124,27 @@ function meter(label, pct, hitAt) {
     (hitAt && pct < 100 ? `<div class="eta">at this pace: 100% around ${esc(when(hitAt))}</div>` : '');
 }
 
+function duetCard(a) {
+  return `<div class="card waiting">
+    <div class="top">
+      <span class="proj disp">${esc(a.title)}</span>
+      <span class="st waiting">NEEDS YOU</span>
+    </div>
+    ${a.question ? `<div class="reason"><span class="g">${a.kind === 'input' ? '?' : '›'}</span>${esc(a.question)}</div>` : ''}
+  </div>`;
+}
+
 function render(d) {
   const waiting = d.waiting || 0;
   const live = d.live || [];
-  document.title = waiting ? `(${waiting}) Mission Control` : 'Mission Control';
+  const duet = d.duet;
+  const duetAsks = duet ? duet.needsYou : 0;
+  document.title = waiting || duetAsks ? `(${waiting + duetAsks}) Mission Control` : 'Mission Control';
+  const duetSub = duetAsks ? `, ${duetAsks} in Duet` : '';
   const summary = waiting
-    ? `<div id="summary" class="alert"><div class="big disp">${waiting} need${waiting === 1 ? 's' : ''} you</div><div class="sub">${live.length} running</div></div>`
+    ? `<div id="summary" class="alert"><div class="big disp">${waiting} need${waiting === 1 ? 's' : ''} you</div><div class="sub">${live.length} running${duetSub}</div></div>`
+    : duetAsks
+      ? `<div id="summary" class="alert"><div class="big disp">${duetAsks} in Duet</div><div class="sub">${live.length} running, none waiting on you here</div></div>`
     : live.length
       ? `<div id="summary" class="clear"><div class="big disp">All clear</div><div class="sub">${live.length} running, none waiting on you</div></div>`
       : `<div id="summary"><div class="big disp">Quiet</div><div class="sub">No Claude Code sessions running</div></div>`;
@@ -137,7 +152,10 @@ function render(d) {
   const limits = l && (l.session != null || l.week != null)
     ? `<h2 class="disp">Limits</h2>${meter('5-hour', l.session, l.sessionHitAt)}${meter('week', l.week, l.weekHitAt)}`
     : '';
-  $('#app').innerHTML = summary + live.map(card).join('') + limits;
+  const duetPart = duet && duet.asks.length
+    ? `<h2 class="disp">Claude Duet${duet.stale ? ' · stale' : ''}</h2>${duet.asks.map(duetCard).join('')}`
+    : '';
+  $('#app').innerHTML = summary + live.map(card).join('') + duetPart + limits;
 }
 
 async function poll() {
