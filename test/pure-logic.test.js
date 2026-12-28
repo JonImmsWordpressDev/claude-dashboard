@@ -669,6 +669,32 @@ test('transcriptLineMatch finds queries with a double quote or backslash', () =>
   assert.equal(transcriptLineMatch(line, '"newname"'), null);
 });
 
+test('transcriptLineMatch finds a phrase across a line break, tab or doubled spaces', () => {
+  const u = JSON.stringify({ type: 'user', message: { content: 'please fix the\nbuild before lunch' } });
+  assert.equal(transcriptLineMatch(u, 'the build').text, 'please fix the build before lunch');
+  const a = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'run  the\ttests twice' }] } });
+  assert.equal(transcriptLineMatch(a, 'the tests').text, 'run the tests twice');
+  assert.equal(transcriptLineMatch(u, 'the lunch'), null);
+});
+
+test('searchHistory finds a phrase across a line break, tab or doubled spaces', async () => {
+  const { searchHistory } = require('../lib/search');
+  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'dash-hist-'));
+  const file = require('path').join(dir, 'history.jsonl');
+  const rows = ['please fix the\nbuild before lunch', 'run  the   tests twice', 'tabs\tbetween words', 'say "hi"\nthen go'];
+  require('fs').writeFileSync(file, rows.map((display, i) => JSON.stringify({ display, timestamp: i + 1, project: '/tmp/x' })).join('\n') + '\n');
+  try {
+    const snippets = async (q) => (await searchHistory(q, { file })).map((r) => r.snippet);
+    assert.deepEqual(await snippets('the build'), ['please fix the build before lunch']);
+    assert.deepEqual(await snippets('the tests'), ['run the tests twice']);
+    assert.deepEqual(await snippets('tabs  between'), ['tabs between words']);
+    assert.deepEqual(await snippets('"hi" then'), ['say "hi" then go']);
+    assert.deepEqual(await snippets('fix lunch'), []);
+  } finally {
+    require('fs').rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- Linux terminal detection ---
 const { findOnPath } = require('../lib/config');
 
