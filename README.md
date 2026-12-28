@@ -24,7 +24,7 @@ Claude Code runs in a terminal. Once you have two or three sessions going, you l
 - You stop checking terminals. The board and the notifications tell you when to look.
 - You stop losing sessions. Every session has a resume button that reopens it in the right folder.
 - You see where the time and the money go, per project.
-- It is read-only. It never writes to Claude's files. Nothing leaves your Mac except one optional call to Anthropic's usage API for your quota meters, using the sign-in Claude Code already has.
+- It is read-only. It never writes to Claude's files. Nothing leaves your Mac except one optional call to Anthropic's usage API for your quota meters, using the sign-in Claude Code already has, and, only if you set one up, a read of your Claude Duet feed with your own `gh` sign-in.
 - Nothing to configure. No API keys. Plain Node.js, zero npm dependencies, bound to `127.0.0.1` only.
 
 **Who it is for:** anyone who runs Claude Code in more than one terminal.
@@ -292,6 +292,18 @@ See who needs you from your phone. Settings → **Phone view** turns on a second
 
 The link carries a pairing key after `#`, which browsers never send to a server; the page sends it as a header instead. Without the key the listener answers nothing, and 20 wrong keys from one address lock that address out for ten minutes. **new link** replaces the key, so every old link stops working. The phone listener serves only that page and its feed: no transcripts, no file paths, nothing that runs a command. It stays off until you turn it on, never runs in demo mode, and follows your Mac's address when the network changes. The port is 4518 (`CLAUDE_DASH_REMOTE_PORT` changes it).
 
+## Claude Duet
+
+See what your Claude Duet tasks need from you on the same board as your Claude Code sessions. Duet runs in the cloud, so a scheduled Duet routine writes a small snapshot, `feed.json`, to a private GitHub repo you own, and the dashboard reads it with the `gh` sign-in already on your Mac. No API key, nothing new to install beyond `gh`.
+
+1. Create a private repo on GitHub, for example `duet-feed`, and connect GitHub to Claude Duet.
+2. Ask Duet to set up an hourly routine that writes your Mission Control feed to that repo.
+3. In ⚙ settings → **Claude Duet feed**, type `owner/repo`. Make sure `gh auth status` shows an account that can read it (`brew install gh` and `gh auth login` if not).
+
+A **Claude Duet** tile then appears after **Live now**: tasks that need you first, with Duet's question under each title, then stopped and working ones and the last few finished results. A new ask notifies you once (switchable in settings) and lands in the catch-up bell; restarts and switching feeds never replay old ones. The end-of-day summary counts open Duet asks, and the phone view lists them. If the feed stops refreshing, the tile dims and says when Duet last wrote it.
+
+The feed holds task titles and Duet's one-line questions only: no message bodies, links or people's details, and the phone view gets less still (no task ids, channels or results). The dashboard polls about once a minute while it's open and every five minutes otherwise, with an ETag, so an unchanged feed costs GitHub almost nothing. With no feed set, `gh` is never run.
+
 ## Settings
 
 The ⚙ gear in the header opens settings — no JSON editing required:
@@ -299,11 +311,12 @@ The ⚙ gear in the header opens settings — no JSON editing required:
 - **Notifications** on/off (writes `config.json`); per-project mute lives on each project's slide-over
 - **Terminal** for open/new-session buttons: Ghostty, iTerm2, or Terminal.app, auto-detected (`config.json`). With Ghostty 1.3 or later already running, sessions open as tabs in its front window (macOS asks once for Automation permission); otherwise they open in a new window
 - **Claude desktop app**: lets `open ⬈` hand a session to the Claude app instead of a terminal
-- **Usage meters** on/off — this is the switch for the one automatic network call
+- **Usage meters** on/off; this is the switch for the Anthropic usage call. The only other automatic call is the Claude Duet feed, and only if you set one
 - **Theme**: Departures board (follows system light/dark), Phosphor, Amber CRT, Midnight, Newsprint, or Bento (dark, with rounder tiles). Every theme uses the same tile layout in its own colors (`config.json`)
 - **Weekly budget** in dollars — drives the dashed budget line on the spend tile and the 75 / 90 / 100% alerts; `0` turns it off
 - **Idle reminder** in minutes — one extra notification when a session has waited that long; `0` turns it off
 - **End-of-day summary** at a time you pick (24-hour `HH:MM`, e.g. `18:00`; empty, the default, turns it off): one notification a day with today's session count and estimated cost, any session still on **needs you**, and repos with unpushed or uncommitted work. It also lands in the catch-up bell. If the dashboard starts after that time, it waits for tomorrow rather than firing late.
+- **Claude Duet feed**: the private repo (and optionally the file and branch) your Duet feed lives in, its status, **check now**, and whether new Duet asks notify you. Empty turns it off. See [Claude Duet](#claude-duet)
 - **Rename any project** (writes `names.json`) or **hide it** and its whole subtree (writes `ignore.json`), with an unhide list below
 - **Claude.ai chats**: pick the `conversations.json` from your claude.ai export to make those chats searchable here
 - **Updates**: "check for updates" asks GitHub only when you click; when a new release is out, **update now** pulls it in place (git or npm installs) and service installs restart themselves on the new version
@@ -402,6 +415,7 @@ Every `/api/*` route serves invented data from `lib/demo.js` instead of reading 
 | Activity | `~/.claude/history.jsonl` |
 | Session todos | `~/.claude/tasks/<sessionId>/` |
 | Usage meters | Anthropic usage API via Claude Code's Keychain sign-in (fallback: `~/.claude/.statusline-usage-cache`) |
+| Claude Duet tasks | `feed.json` in the private repo you name, read with `gh api` (opt-in; see [Claude Duet](#claude-duet)) |
 | Cost, context, tool counts | Token usage, tool calls, and failed tool results in the same transcripts, read incrementally (only bytes added since the last scan) |
 | Pricing overrides | `modelPricing` in Claude Code's managed settings (`/Library/Application Support/ClaudeCode/managed-settings.json` on macOS), then `config.json` |
 | File changes | `~/.claude/file-history/<sessionId>/` (Claude Code's pre-edit backups) |
